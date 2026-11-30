@@ -82,8 +82,33 @@ function Wait-ForDockerEngine {
     throw "Docker Desktop did not become ready within $TimeoutSeconds seconds. Open Docker Desktop and try again."
 }
 
+function Start-DockerDesktopWithCli {
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $output = & docker desktop start 2>&1
+        $dockerExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    if ($dockerExitCode -eq 0) {
+        if ($output) {
+            $output | ForEach-Object { Write-Host $_ }
+        }
+        return $true
+    }
+    return $false
+}
+
 function Start-DockerDesktopIfNeeded {
     if (Test-DockerEngine) {
+        return
+    }
+
+    Write-Host "Starting Docker Desktop..."
+    if (Start-DockerDesktopWithCli) {
+        Wait-ForDockerEngine
         return
     }
 
@@ -96,7 +121,6 @@ function Start-DockerDesktopIfNeeded {
         throw "Docker Desktop is not running and could not be found. Install or start Docker Desktop, then try again."
     }
 
-    Write-Host "Starting Docker Desktop..."
     Start-Process -FilePath $desktopPath -WindowStyle Hidden
     Wait-ForDockerEngine
 }

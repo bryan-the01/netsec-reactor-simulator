@@ -80,12 +80,17 @@ class DemoLauncherTests(unittest.TestCase):
         self.assertIn("Starting the reactor bridge", result.stdout)
         self.assertIn("Reactor demo is ready", result.stdout)
 
-    def test_stopped_docker_engine_reaches_desktop_startup_path(self):
+    def test_stopped_docker_engine_starts_through_desktop_cli(self):
         fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"
         with tempfile.TemporaryDirectory() as temporary_directory:
+            desktop_state = Path(temporary_directory) / "desktop-running.txt"
             environment = os.environ.copy()
             environment["PATH"] = str(fixture_directory) + os.pathsep + environment["PATH"]
-            environment["FAKE_DOCKER_INFO_FAIL"] = "1"
+            environment["FAKE_DOCKER_INFO_FAIL_UNTIL"] = str(desktop_state)
+            environment["FAKE_DOCKER_DESKTOP_STATE"] = str(desktop_state)
+            environment["FAKE_DOCKER_STATE"] = str(
+                Path(temporary_directory) / "reactor-running.txt"
+            )
             environment["ProgramFiles"] = temporary_directory
             environment["LOCALAPPDATA"] = temporary_directory
 
@@ -99,6 +104,8 @@ class DemoLauncherTests(unittest.TestCase):
                     "-File",
                     str(REPOSITORY_ROOT / "scripts" / "Start-ReactorDemo.ps1"),
                     "-SkipOpen",
+                    "-SimulationDurationSeconds",
+                    "60",
                 ],
                 cwd=REPOSITORY_ROOT,
                 env=environment,
@@ -107,13 +114,13 @@ class DemoLauncherTests(unittest.TestCase):
                 timeout=30,
                 check=False,
             )
+            desktop_started = desktop_state.exists()
 
         output = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 1, output)
-        self.assertIn(
-            "Docker Desktop is not running and could not be found",
-            " ".join(output.split()),
-        )
+        self.assertEqual(result.returncode, 0, output)
+        self.assertTrue(desktop_started, output)
+        self.assertIn("Starting Docker Desktop", output)
+        self.assertIn("Reactor demo is ready", output)
 
     def test_running_bridge_is_still_checked_for_readiness(self):
         fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"

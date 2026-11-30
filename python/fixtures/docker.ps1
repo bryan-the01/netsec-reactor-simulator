@@ -3,10 +3,24 @@ $argumentText = $args -join " "
 $global:LASTEXITCODE = 0
 
 if ($commandName -eq "info") {
+    if (
+        $env:FAKE_DOCKER_INFO_FAIL_UNTIL -and
+        -not (Test-Path -LiteralPath $env:FAKE_DOCKER_INFO_FAIL_UNTIL)
+    ) {
+        [Console]::Error.WriteLine("error: Docker engine unavailable")
+        $global:LASTEXITCODE = 1
+        return
+    }
     if ($env:FAKE_DOCKER_INFO_FAIL -eq "1") {
         [Console]::Error.WriteLine("error: Docker engine unavailable")
         $global:LASTEXITCODE = 1
     }
+    return
+}
+
+if ($commandName -eq "desktop" -and $args -contains "start") {
+    [IO.File]::WriteAllText($env:FAKE_DOCKER_DESKTOP_STATE, "running")
+    Write-Output "Docker Desktop started"
     return
 }
 
