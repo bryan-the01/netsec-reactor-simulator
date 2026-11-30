@@ -1,11 +1,12 @@
 (* Adapted from Daniel: PLC polls Python inputs and writes Python actuator outputs. *)
+
 PROGRAM main
   VAR
-    Sensor_1_Temperature_x10 AT %IW0 : INT := 700;
-    Sensor_2_Temperature_x10 AT %IW1 : INT := 700;
-    Sensor_3_Temperature_x10 AT %IW2 : INT := 700;
-    Coolant_Flow_x10 AT %IW3 : INT := 0;
-    Coolant_Inlet_Temperature_x10 AT %IW4 : INT := 250;
+    Sensor_1_Temperature_x10 : INT AT %IW2 := 700;
+    Sensor_2_Temperature_x10 : INT AT %IW3 := 700;
+    Sensor_3_Temperature_x10 : INT AT %IW4 := 700;
+    Coolant_Flow_x10 : INT AT %IW0 := 0;
+    Coolant_Inlet_Temperature_x10 : INT AT %IW1 := 250;
     Voted_Temperature_x10 AT %QW1 : INT := 700;
     Pump_Speed_Percent AT %QW0 : INT := 0;
   END_VAR
@@ -41,6 +42,8 @@ Sensor_1_Temperature := INT_TO_REAL(Sensor_1_Temperature_x10) / 10.0;
 Sensor_2_Temperature := INT_TO_REAL(Sensor_2_Temperature_x10) / 10.0;
 Sensor_3_Temperature := INT_TO_REAL(Sensor_3_Temperature_x10) / 10.0;
 Coolant_Flow := INT_TO_REAL(Coolant_Flow_x10) / 10.0;
+
+
 
 (* Accept a reading only when at least two sensors agree within 5 C. *)
 Sensor_Vote_Valid := FALSE;

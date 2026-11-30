@@ -31,12 +31,12 @@
     "debugVariables": {
       "pous": {
         "main": [
+          "Pump_Speed_Percent",
           "Sensor_1_Temperature",
           "Sensor_2_Temperature",
           "Sensor_3_Temperature",
-          "Voted_Temperature",
-          "Pump_Speed_Percent",
           "Coolant_Flow",
+          "Voted_Temperature",
           "Sensor_Vote_Valid"
         ]
       }

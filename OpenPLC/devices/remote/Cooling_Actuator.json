@@ -5,8 +5,8 @@
     "transport": "tcp",
     "host": "127.0.0.1",
     "port": 1503,
-    "slaveId": 1,
     "timeout": 1000,
+    "slaveId": 1,
     "ioGroups": [
       {
         "id": "Actuator_Bits",
@@ -21,55 +21,64 @@
             "id": "Actuator_Bits_0",
             "name": "Actuator_Bits_0",
             "type": "BOOL",
-            "iecLocation": "%QX0.0"
+            "iecLocation": "%QX0.0",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_1",
             "name": "Actuator_Bits_1",
             "type": "BOOL",
-            "iecLocation": "%QX0.1"
+            "iecLocation": "%QX0.1",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_2",
             "name": "Actuator_Bits_2",
             "type": "BOOL",
-            "iecLocation": "%QX0.2"
+            "iecLocation": "%QX0.2",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_3",
             "name": "Actuator_Bits_3",
             "type": "BOOL",
-            "iecLocation": "%QX0.3"
+            "iecLocation": "%QX0.3",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_4",
             "name": "Actuator_Bits_4",
             "type": "BOOL",
-            "iecLocation": "%QX0.4"
+            "iecLocation": "%QX0.4",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_5",
             "name": "Actuator_Bits_5",
             "type": "BOOL",
-            "iecLocation": "%QX0.5"
+            "iecLocation": "%QX0.5",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_6",
             "name": "Actuator_Bits_6",
             "type": "BOOL",
-            "iecLocation": "%QX0.6"
+            "iecLocation": "%QX0.6",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_7",
             "name": "Actuator_Bits_7",
             "type": "BOOL",
-            "iecLocation": "%QX0.7"
+            "iecLocation": "%QX0.7",
+            "alias": ""
           },
           {
             "id": "Actuator_Bits_8",
             "name": "Actuator_Bits_8",
             "type": "BOOL",
-            "iecLocation": "%QX1.0"
+            "iecLocation": "%QX1.0",
+            "alias": ""
           }
         ]
       },
@@ -86,13 +95,15 @@
             "id": "Actuator_Words_0",
             "name": "Actuator_Words_0",
             "type": "INT",
-            "iecLocation": "%QW0"
+            "iecLocation": "%QW0",
+            "alias": ""
           },
           {
             "id": "Actuator_Words_1",
             "name": "Actuator_Words_1",
             "type": "INT",
-            "iecLocation": "%QW1"
+            "iecLocation": "%QW1",
+            "alias": ""
           }
         ]
       }

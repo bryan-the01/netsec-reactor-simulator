@@ -5,8 +5,8 @@
     "transport": "tcp",
     "host": "127.0.0.1",
     "port": 1502,
-    "slaveId": 4,
     "timeout": 1000,
+    "slaveId": 4,
     "ioGroups": [
       {
         "id": "Coolant_Flow_Read",
@@ -21,7 +21,8 @@
             "id": "Coolant_Flow_Read_0",
             "name": "Coolant_Flow_Read_0",
             "type": "INT",
-            "iecLocation": "%IW3"
+            "iecLocation": "%IW0",
+            "alias": ""
           }
         ]
       }

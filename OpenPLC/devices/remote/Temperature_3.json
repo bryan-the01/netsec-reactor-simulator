@@ -5,8 +5,8 @@
     "transport": "tcp",
     "host": "127.0.0.1",
     "port": 1502,
-    "slaveId": 3,
     "timeout": 1000,
+    "slaveId": 3,
     "ioGroups": [
       {
         "id": "Temperature_3_Read",
@@ -21,7 +21,8 @@
             "id": "Temperature_3_Read_0",
             "name": "Temperature_3_Read_0",
             "type": "INT",
-            "iecLocation": "%IW2"
+            "iecLocation": "%IW4",
+            "alias": ""
           }
         ]
       }

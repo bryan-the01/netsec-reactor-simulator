@@ -5,8 +5,8 @@
     "transport": "tcp",
     "host": "127.0.0.1",
     "port": 1502,
-    "slaveId": 5,
     "timeout": 1000,
+    "slaveId": 5,
     "ioGroups": [
       {
         "id": "Coolant_Inlet_Read",
@@ -21,7 +21,8 @@
             "id": "Coolant_Inlet_Read_0",
             "name": "Coolant_Inlet_Read_0",
             "type": "INT",
-            "iecLocation": "%IW4"
+            "iecLocation": "%IW1",
+            "alias": ""
           }
         ]
       }
