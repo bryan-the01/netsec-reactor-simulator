@@ -34,16 +34,20 @@ COMPROMISED_SENSOR_ID = int(os.getenv("COMPROMISED_SENSOR_ID", "3"))
 FALSE_TEMPERATURE = float(os.getenv("FALSE_TEMPERATURE_C", "100.0"))
 SENSOR_VOTE_TOLERANCE_C = float(os.getenv("SENSOR_VOTE_TOLERANCE_C", "5.0"))
 
-# Zero-based Modbus addresses. The first five holding registers are Python inputs;
-# registers 5 and 6 are PLC outputs.
+# Zero-based Modbus addresses. OpenPLC v4 exposes %MW0 at holding register 0,
+# while the OpenPLC v3 runtime bundled with GRFICS exposes it at register 1024.
+# The first five words are Python inputs; words 5 and 6 are PLC outputs.
 PLC_IP = os.getenv("PLC_IP", "127.0.0.1")
 PLC_PORT = int(os.getenv("PLC_PORT", "502"))
 DEVICE_ID = int(os.getenv("PLC_DEVICE_ID", "1"))
-TEMPERATURE_REGISTER_START = 0
+PLC_HOLDING_REGISTER_BASE = int(
+    os.getenv("PLC_HOLDING_REGISTER_BASE", "0")
+)
+TEMPERATURE_REGISTER_START = PLC_HOLDING_REGISTER_BASE
 FLOW_REGISTER = 3
 INLET_REGISTER = 4
-VOTED_TEMPERATURE_REGISTER = 5
-PUMP_SPEED_REGISTER = 6
+VOTED_TEMPERATURE_REGISTER = PLC_HOLDING_REGISTER_BASE + 5
+PUMP_SPEED_REGISTER = PLC_HOLDING_REGISTER_BASE + 6
 
 COOLING_COIL = 0
 ALARM_COIL = 1

@@ -10,13 +10,13 @@
     "port": 502,
     "bufferMapping": {
       "holdingRegisters": {
-        "qwCount": 0,
+        "qwCount": 110,
         "mwCount": 7,
         "mdCount": 0,
         "mlCount": 0
       },
       "coils": {
-        "qxBits": 8,
+        "qxBits": 41,
         "mxBits": 0
       },
       "discreteInputs": {

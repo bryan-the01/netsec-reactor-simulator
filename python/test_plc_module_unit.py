@@ -165,6 +165,30 @@ class CommandModuleTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("run fixed 25% and 75% pump-speed cases", result.stdout)
 
+    def test_register_base_offsets_absolute_plc_addresses(self):
+        env = os.environ.copy()
+        env["PLC_HOLDING_REGISTER_BASE"] = "1024"
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import config; print("
+                    "config.TEMPERATURE_REGISTER_START, "
+                    "config.VOTED_TEMPERATURE_REGISTER, "
+                    "config.PUMP_SPEED_REGISTER)"
+                ),
+            ],
+            cwd=Path(__file__).resolve().parent,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "1024 1029 1030")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -94,6 +94,36 @@ container retries up to ten times while OpenPLC and the GRFICS endpoints start.
 The macvlan networks and VLAN parent interfaces in the base GRFICS Compose file
 require a Linux Docker host configured for those interfaces.
 
+To run against the OpenPLC v3 container bundled with GRFICS instead of a host
+OpenPLC v4 Runtime, load the included `main.st` into that PLC and set these
+values before starting the overlay:
+
+~~~powershell
+$env:PLC_IP = "192.168.95.2"
+$env:PLC_HOLDING_REGISTER_BASE = "1024"
+docker compose -f docker-compose.grfics.yml up
+~~~
+
+OpenPLC v3 maps `%MW0` to holding register 1024; OpenPLC v4 uses the default
+base of 0. The included Structured Text uses syntax accepted by both versions.
+
+When the Python bridge is driving the stock GRFICS Feed2 and Purge devices,
+disable the GRFICS PLC's built-in Modbus master by installing
+`OpenPLC/mbconfig-grfics-reactor.cfg` as its `mbconfig.cfg` and restarting the
+PLC runtime. This keeps the stock master from overwriting the bridge's values
+every 100 ms. The PLC remains a Modbus TCP server on port 502.
+
+The Structured Text also mirrors the live reactor state into the Scada-LTS
+points used by `TenEastView1`: Feed2 at holding registers 102-103, Purge at
+104-105, the display-only pressure and level proxies at 108-109, and the Run
+indicator at coil 40. These pressure and level values are visualization
+proxies, not a detailed pressure or inventory model.
+
+On a fresh stock GRFICS image, edit the `TenEast` data points `BValve`,
+`BFlow`, `PurgeValve`, `PurgeFlow`, `Pressure`, and `Level` so their Modbus
+range is `HOLDING_REGISTER` instead of `INPUT_REGISTER`; keep their existing
+offsets and scaling. The Run point remains coil 40.
+
 ## Project files
 
 | Path | Purpose |
@@ -105,5 +135,6 @@ require a Linux Docker host configured for those interfaces.
 | python/grfics_bridge.py | Flow and temperature updates for GRFICSv3 |
 | python/data_logger.py | Timestamped CSV results |
 | python/hmi.py | Sensor voting and coolant-loop operator panel |
-| OpenPLC/pous/programs/main.st | Sensor voting, pump-speed request, and alarms |
+| OpenPLC/pous/programs/main.st | Sensor voting, pump control, alarms, and GRFICS display outputs |
+| OpenPLC/mbconfig-grfics-reactor.cfg | GRFICS PLC master-disable configuration |
 | docker-compose.grfics.yml | Reactor-simulator overlay for the GRFICS network |

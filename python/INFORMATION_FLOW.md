@@ -42,18 +42,21 @@ under python/results/.
 
 ## Modbus register map
 
-All addresses are zero-based. The server mapping uses seven holding registers
-and eight coils.
+All addresses are zero-based. The core controller map uses seven `%MW` words
+and eight coils. `B` below is `PLC_HOLDING_REGISTER_BASE`: use 0 for OpenPLC v4
+and 1024 for the OpenPLC v3 runtime bundled with GRFICS. The separate SCADA
+compatibility map later in this document extends the server through holding
+register 109 and coil 40.
 
 | Signal | PLC location | Modbus address | Direction |
 |---|---|---:|---|
-| Sensor 1 temperature x10 | %MW0 | Holding 0 | Python to PLC |
-| Sensor 2 temperature x10 | %MW1 | Holding 1 | Python to PLC |
-| Sensor 3 temperature x10 | %MW2 | Holding 2 | Python to PLC |
-| Coolant flow x10 | %MW3 | Holding 3 | Python to PLC |
-| Inlet temperature x10 | %MW4 | Holding 4 | Python to PLC |
-| Voted temperature x10 | %MW5 | Holding 5 | PLC to Python/HMI |
-| Pump speed percent | %MW6 | Holding 6 | PLC to Python/HMI |
+| Sensor 1 temperature x10 | %MW0 | Holding B+0 | Python to PLC |
+| Sensor 2 temperature x10 | %MW1 | Holding B+1 | Python to PLC |
+| Sensor 3 temperature x10 | %MW2 | Holding B+2 | Python to PLC |
+| Coolant flow x10 | %MW3 | Holding B+3 | Python to PLC |
+| Inlet temperature x10 | %MW4 | Holding B+4 | Python to PLC |
+| Voted temperature x10 | %MW5 | Holding B+5 | PLC to Python/HMI |
+| Pump speed percent | %MW6 | Holding B+6 | PLC to Python/HMI |
 | Cooling enable | %QX0.0 | Coil 0 | PLC to Python/HMI |
 | High-temperature alarm | %QX0.1 | Coil 1 | PLC to Python/HMI |
 | Cooling valve open | %QX0.2 | Coil 2 | PLC to Python |
@@ -67,6 +70,31 @@ The GRFICS bridge scales the calculated coolant flow against the 12 L/min
 design flow and sends it to the Feed 2 visual input. It also sends the
 temperature-derived purge setpoint used by Alex's current visualization.
 That purge setpoint is a display mapping, not a calculated plant pressure.
+
+### GRFICS Scada-LTS compatibility map
+
+The Structured Text mirrors the reactor state into the stock `TenEastView1`
+points so the graphic can read the same PLC that runs the reactor controller.
+
+| Graphic point | PLC location | Modbus address | Display source |
+|---|---|---:|---|
+| Feed2 valve | %QW102 | Holding 102 | Coolant flow / 12 L/min |
+| Feed2 flow | %QW103 | Holding 103 | Coolant flow / 12 L/min |
+| Purge valve | %QW104 | Holding 104 | Temperature display mapping |
+| Purge flow | %QW105 | Holding 105 | Temperature display mapping |
+| Pressure | %QW108 | Holding 108 | Temperature display proxy |
+| Level | %QW109 | Holding 109 | Coolant-flow display proxy |
+| Run indicator | %QX5.0 | Coil 40 | PLC program running |
+
+The stock `TenEastView1` data points at offsets 102-105 and 108-109 are input
+registers by default. Change those six Scada-LTS point ranges to holding
+registers while preserving their offsets and scaling. The Run point remains a
+coil.
+
+When this bridge owns the GRFICS Feed2 and Purge values, the PLC's stock
+Modbus master must have zero configured devices. Use
+`OpenPLC/mbconfig-grfics-reactor.cfg`; otherwise the stock polling loop writes
+over the bridge values every 100 ms. The Modbus TCP server remains enabled.
 
 ## Model assumptions
 

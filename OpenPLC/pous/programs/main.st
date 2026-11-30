@@ -1,13 +1,15 @@
 PROGRAM main
   VAR
-    Sensor_1_Temperature_x10 : INT AT %MW0 := 700;
-    Sensor_2_Temperature_x10 : INT AT %MW1 := 700;
-    Sensor_3_Temperature_x10 : INT AT %MW2 := 700;
-    Coolant_Flow_x10 : INT AT %MW3 := 0;
-    Coolant_Inlet_Temperature_x10 : INT AT %MW4 := 250;
-    Voted_Temperature_x10 : INT AT %MW5 := 700;
-    Pump_Speed_Percent : INT AT %MW6 := 0;
+    Sensor_1_Temperature_x10 AT %MW0 : INT := 700;
+    Sensor_2_Temperature_x10 AT %MW1 : INT := 700;
+    Sensor_3_Temperature_x10 AT %MW2 : INT := 700;
+    Coolant_Flow_x10 AT %MW3 : INT := 0;
+    Coolant_Inlet_Temperature_x10 AT %MW4 : INT := 250;
+    Voted_Temperature_x10 AT %MW5 : INT := 700;
+    Pump_Speed_Percent AT %MW6 : INT := 0;
+  END_VAR
 
+  VAR
     Sensor_1_Temperature : REAL := 70.0;
     Sensor_2_Temperature : REAL := 70.0;
     Sensor_3_Temperature : REAL := 70.0;
@@ -19,15 +21,27 @@ PROGRAM main
     Sensor_1_3_Agree : BOOL := FALSE;
     Sensor_2_3_Agree : BOOL := FALSE;
     Flow_Delay : TON;
+  END_VAR
 
-    Cooling_ON : BOOL AT %QX0.0 := FALSE;
-    High_Temp_Alarm : BOOL AT %QX0.1 := FALSE;
-    Cooling_Valve_Open : BOOL AT %QX0.2 := FALSE;
-    Low_Flow_Alarm : BOOL AT %QX0.3 := FALSE;
-    Sensor_Vote_Valid : BOOL AT %QX0.4 := FALSE;
-    Sensor_1_Rejected : BOOL AT %QX0.5 := FALSE;
-    Sensor_2_Rejected : BOOL AT %QX0.6 := FALSE;
-    Sensor_3_Rejected : BOOL AT %QX0.7 := FALSE;
+  VAR
+    Cooling_ON AT %QX0.0 : BOOL := FALSE;
+    High_Temp_Alarm AT %QX0.1 : BOOL := FALSE;
+    Cooling_Valve_Open AT %QX0.2 : BOOL := FALSE;
+    Low_Flow_Alarm AT %QX0.3 : BOOL := FALSE;
+    Sensor_Vote_Valid AT %QX0.4 : BOOL := FALSE;
+    Sensor_1_Rejected AT %QX0.5 : BOOL := FALSE;
+    Sensor_2_Rejected AT %QX0.6 : BOOL := FALSE;
+    Sensor_3_Rejected AT %QX0.7 : BOOL := FALSE;
+    GRFICS_Run_Bit AT %QX5.0 : BOOL := TRUE;
+  END_VAR
+
+  VAR
+    GRFICS_Feed2_Valve AT %QW102 : UINT := 0;
+    GRFICS_Feed2_Flow AT %QW103 : UINT := 0;
+    GRFICS_Purge_Valve AT %QW104 : UINT := 0;
+    GRFICS_Purge_Flow AT %QW105 : UINT := 0;
+    GRFICS_Pressure_Display AT %QW108 : UINT := 0;
+    GRFICS_Level_Display AT %QW109 : UINT := 0;
   END_VAR
 
 (* Convert the temperature and flow measurements from tenths to engineering units. *)
@@ -103,4 +117,30 @@ Flow_Delay(
 );
 Low_Flow_Alarm := Flow_Delay.Q;
 
+(* Mirror reactor state into the stock GRFICS/Scada-LTS display map. *)
+GRFICS_Feed2_Valve := REAL_TO_UINT(
+    LIMIT(0.0, Coolant_Flow / Design_Flow_L_Min, 1.0) * 65535.0
+);
+GRFICS_Feed2_Flow := GRFICS_Feed2_Valve;
+
+IF Sensor_Vote_Valid THEN
+    GRFICS_Purge_Valve := REAL_TO_UINT(
+        LIMIT(0.0, (Voted_Temperature - 50.0) / 60.0, 1.0) * 65535.0
+    );
+ELSE
+    GRFICS_Purge_Valve := 65535;
+END_IF;
+
+GRFICS_Purge_Flow := GRFICS_Purge_Valve;
+GRFICS_Pressure_Display := GRFICS_Purge_Valve;
+GRFICS_Level_Display := GRFICS_Feed2_Valve;
+GRFICS_Run_Bit := TRUE;
+
 END_PROGRAM
+
+CONFIGURATION Config0
+  RESOURCE Res0 ON PLC
+    TASK task0(INTERVAL := T#20ms, PRIORITY := 0);
+    PROGRAM instance0 WITH task0 : main;
+  END_RESOURCE
+END_CONFIGURATION
