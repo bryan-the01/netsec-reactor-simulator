@@ -1,11 +1,16 @@
 """Unit tests for the Modbus boundary used by the simulator tools."""
 
+from contextlib import redirect_stdout
+import io
 import os
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
+import main as simulator_main
 from grfics_bridge import GRFICSVisualizerBridge
 from plc_module import PLCModule
 from reactor import Reactor
@@ -132,6 +137,61 @@ class GRFICSBridgeTests(unittest.TestCase):
             purge_client.register_writes,
             [{"address": 1, "value": 32768, "device_id": 1}],
         )
+
+
+class SimulatorReadinessTests(unittest.TestCase):
+    def test_live_ready_marker_is_emitted_after_first_successful_plc_cycle(self):
+        class FakePLC:
+            def connect(self):
+                pass
+
+            def write_sensors(self, readings):
+                pass
+
+            def read_outputs(self):
+                return SimpleNamespace(
+                    speed_pct=50,
+                    cooling_on=True,
+                    valve_open=True,
+                    high_alarm=False,
+                    low_flow_alarm=False,
+                    vote_valid=True,
+                    rejected_sensor_1=False,
+                    rejected_sensor_2=False,
+                    rejected_sensor_3=False,
+                    voted_temperature_c=70.0,
+                )
+
+            def close(self):
+                pass
+
+        class FakeRunLog:
+            path = "unused.csv"
+
+            def __init__(self, mode):
+                self.mode = mode
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def record(self, **kwargs):
+                pass
+
+        output = io.StringIO()
+        with (
+            patch.object(simulator_main.config, "GRFICS_ENABLED", False),
+            patch.object(simulator_main.config, "delta_time", 0.1),
+            patch.object(simulator_main.config, "PLC_SCAN_WAIT_S", 0),
+            patch.object(simulator_main, "RunLog", FakeRunLog),
+            patch.object(simulator_main.time, "sleep", return_value=None),
+            redirect_stdout(output),
+        ):
+            simulator_main.simulate(0.1, plc=FakePLC(), attack_enabled=False)
+
+        self.assertEqual(output.getvalue().count("live: ready"), 1)
 
 
 class CommandModuleTests(unittest.TestCase):

@@ -39,6 +39,57 @@ flow stays below half the requested design flow for three seconds.
 
 The exact addresses and interval sequence are in [INFORMATION_FLOW.md](python/INFORMATION_FLOW.md).
 
+## One-click Windows demo
+
+After installing Docker Desktop, the normal startup procedure is:
+
+1. Double-click **Start Reactor Demo.cmd** in the repository folder.
+2. Leave the command window open while it starts Docker Desktop (if needed),
+   the GRFICS simulation, OpenPLC, Scada-LTS, the router, and the reactor
+   bridge.
+3. Wait for the `Reactor demo is ready` message. The launcher then opens:
+
+| Page | Address | Sign-in |
+|---|---|---|
+| GRFICS 3D visualization | http://127.0.0.1/ | None |
+| Scada-LTS HMI | http://127.0.0.1:6081/views.shtm#/ | `admin` / `admin` |
+| OpenPLC management | http://localhost:8080/ | `openplc` / `openplc` |
+
+Use `localhost`, not `127.0.0.1`, for OpenPLC on this laptop. Port 8080 on
+IPv4 loopback is occupied by another local application, while the `localhost`
+address reaches the Docker OpenPLC service correctly.
+
+When the demonstration is finished, double-click **Stop Reactor Demo.cmd**.
+It stops the reactor bridge and the four core containers without deleting the
+saved OpenPLC or Scada-LTS volumes. Do not use `docker compose down -v` unless
+you intentionally want to delete that saved configuration.
+
+The launcher starts only the core demonstration. Optional EWS, Kali, Caldera,
+Wazuh, and Zeek services are not started. The reactor bridge runs for one week
+by default, or until the stop launcher is used.
+
+### Startup checks and manual fallback
+
+To preview every action without starting Docker or opening a browser, run:
+
+~~~powershell
+.\Start Reactor Demo.cmd -DryRun
+.\Stop Reactor Demo.cmd -DryRun
+~~~
+
+To start the same demo manually without opening browser tabs, run these commands
+from the repository root:
+
+~~~powershell
+docker compose up -d simulation plc hmi router
+docker compose -f docker-compose.grfics.yml run -d --rm --no-deps --name reactor-sim-demo -e PLC_IP=192.168.95.2 -e PLC_PORT=502 -e PLC_HOLDING_REGISTER_BASE=1024 -e GRFICS_ENABLED=true -e GRFICS_SIM_IP=192.168.95.11 -e GRFICS_PURGE_IP=192.168.95.12 reactor-sim sh -c "python -m pip install --no-cache-dir -q -r requirements.txt && python main.py --duration 604800"
+~~~
+
+If startup fails, read the final message in the command window. Useful checks
+are `docker ps` for container state and `docker logs reactor-sim-demo` for the
+Python/OpenPLC bridge. Docker Desktop may take several minutes to become ready
+immediately after the laptop boots.
+
 ## Local Windows demo
 
 1. Start OpenPLC Runtime v4. In the Editor, open the OpenPLC folder, connect to
@@ -138,3 +189,5 @@ offsets and scaling. The Run point remains coil 40.
 | OpenPLC/pous/programs/main.st | Sensor voting, pump control, alarms, and GRFICS display outputs |
 | OpenPLC/mbconfig-grfics-reactor.cfg | GRFICS PLC master-disable configuration |
 | docker-compose.grfics.yml | Reactor-simulator overlay for the GRFICS network |
+| Start Reactor Demo.cmd | One-click Windows startup |
+| Stop Reactor Demo.cmd | Safe Windows shutdown that preserves volumes |

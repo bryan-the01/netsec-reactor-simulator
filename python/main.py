@@ -22,6 +22,7 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
     mode = "live" if plc is not None else f"fixed_{fixed_speed}pct"
     elapsed = 0.0
     visualizer = None
+    ready_reported = False
     print(f"{mode}: starting at {plant.temperature:.1f} C")
 
     try:
@@ -103,6 +104,10 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
                     valve_open=valve_open,
                     heat_input_kw=heat_input_kw,
                 )
+
+                if plc is not None and not ready_reported:
+                    print("live: ready after first successful control cycle", flush=True)
+                    ready_reported = True
 
                 sensor_text = ", ".join(
                     f"{value / 10.0:.1f}"
