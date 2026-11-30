@@ -37,7 +37,7 @@ services:
     cap_add:
       - NET_ADMIN
     ports:
-      - "8080:8080"
+      - "8082:8080"
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8080/"]
       interval: 15s

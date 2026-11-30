@@ -16,7 +16,7 @@ $demoContainer = "reactor-sim-demo"
 $pages = @(
     "http://127.0.0.1/",
     "http://127.0.0.1:6081/views.shtm#/",
-    "http://localhost:8080/"
+    "http://localhost:8082/"
 )
 
 $composeUpArguments = @("compose", "up", "-d") + $coreServices

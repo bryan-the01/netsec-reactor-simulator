@@ -53,11 +53,11 @@ After installing Docker Desktop, the normal startup procedure is:
 |---|---|---|
 | GRFICS 3D visualization | http://127.0.0.1/ | None |
 | Scada-LTS HMI | http://127.0.0.1:6081/views.shtm#/ | `admin` / `admin` |
-| OpenPLC management | http://localhost:8080/ | `openplc` / `openplc` |
+| OpenPLC management | http://localhost:8082/ | `openplc` / `openplc` |
 
-Use `localhost`, not `127.0.0.1`, for OpenPLC on this laptop. Port 8080 on
-IPv4 loopback is occupied by another local application, while the `localhost`
-address reaches the Docker OpenPLC service correctly.
+OpenPLC uses host port 8082 because Windows applications and WSL/Docker relay
+processes already listen on port 8080 on this laptop. The OpenPLC container
+still uses its normal internal port 8080.
 
 When the demonstration is finished, double-click **Stop Reactor Demo.cmd**.
 It stops the reactor bridge and the four core containers without deleting the

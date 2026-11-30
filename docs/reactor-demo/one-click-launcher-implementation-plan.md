@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Preserve `scadalts_db` and `plc_volume`; never delete volumes.
-- Use `http://localhost:8080/` for OpenPLC.
+- Use `http://localhost:8082/` for OpenPLC because host port 8080 is occupied.
 - Start only `simulation`, `plc`, `hmi`, and `router` plus `reactor-sim-demo`.
 - Support project paths containing spaces.
 - Both launchers must provide `-DryRun` with no Docker or browser side effects.

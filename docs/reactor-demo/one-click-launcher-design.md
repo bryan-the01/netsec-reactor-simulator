@@ -40,6 +40,6 @@ addresses. The stop script uses `docker stop` and `docker compose stop`, never
 
 - Windows with Docker Desktop and PowerShell 5.1 or newer.
 - Preserve the current `scadalts_db` and `plc_volume` volumes.
-- OpenPLC must use `http://localhost:8080/` on this laptop because IPv4
-  `127.0.0.1:8080` is occupied by another application.
+- OpenPLC must use `http://localhost:8082/` on this laptop because host port
+  8080 is occupied by Windows, WSL, and Docker relay listeners.
 - The core demo remains the four services already tested live.

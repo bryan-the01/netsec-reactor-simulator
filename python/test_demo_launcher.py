@@ -33,7 +33,7 @@ class DemoLauncherTests(unittest.TestCase):
         self.assertIn("--duration 604800", output)
         self.assertIn("http://127.0.0.1/", output)
         self.assertIn("http://127.0.0.1:6081/views.shtm#/", output)
-        self.assertIn("http://localhost:8080/", output)
+        self.assertIn("http://localhost:8082/", output)
 
     def test_stop_launcher_stops_only_demo_and_preserves_volumes(self):
         result = run_launcher("Stop Reactor Demo.cmd")
