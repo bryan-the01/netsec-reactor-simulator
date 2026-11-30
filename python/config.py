@@ -36,3 +36,16 @@ PLC_STARTUP_TIMEOUT = 60.0  # Maximum real seconds to wait for communication
 PLC_STARTUP_MAX_AGE = 2.0   # Each sensor poll and actuator write must be recent
 
 
+# ==========================================
+# THERMAL ENERGY BALANCE (adapted from Daniel)
+# ==========================================
+# Well-mixed coolant model: heat input minus heat carried away by coolant.
+# Stage 1 keeps the existing PLC cooling coil: ON requests full flow.
+# Pump-speed and valve Modbus commands will be integrated separately.
+INLET_TEMPERATURE_C = 25.0
+HEAT_INPUT_KW = 20.0
+THERMAL_CAPACITY_KJ_PER_K = 100.0
+WATER_DENSITY_KG_PER_L = 1.0
+WATER_SPECIFIC_HEAT_KJ_PER_KG_K = 4.18
+FULL_FLOW_L_MIN = 12.0
+FLOW_RAMP_L_MIN_PER_S = 3.0
