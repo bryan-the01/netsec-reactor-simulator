@@ -15,6 +15,7 @@ The authoritative address tables and deployment procedure are in [README](../REA
 8. Logging records physical/exposed values and received PLC commands. The HMI
    independently reads the Python device endpoints and mirrored PLC status.
 
-Python does not write measurements to the PLC. Startup checks include all five
-sensor polls and every command/status channel. No runtime freshness watchdog or
-authenticated PLC identity is implemented. GRFICS remains a later display stage.
+Python does not write measurements to the PLC. Startup checks include recent polls for all five sensors and receipt of both
+holding command registers. Actuator storage starts with 65535 as an uninitialized
+marker. Coil-write tracking and actuator freshness checks are omitted for this
+demo. No runtime freshness watchdog or authenticated PLC identity is implemented. GRFICS remains a later display stage.

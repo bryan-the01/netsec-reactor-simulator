@@ -12,7 +12,7 @@ from modbus_sensor_server import ModbusSensorServer
 
 
 async def wait_for_plc(sensor_io, actuator):
-    """Hold simulated time until all device paths have recent activity.
+    """Wait for recent sensor polls and initial command register values.
 
     This observes valid Modbus operations, not authenticated PLC identity
     or the HMI connection. It is a startup check, not a runtime watchdog.
@@ -26,11 +26,7 @@ async def wait_for_plc(sensor_io, actuator):
             if now - sensor_io.last_poll_at.get(device_id, float("-inf"))
             > config.PLC_STARTUP_MAX_AGE
         ]
-        latest_first_poll = max(sensor_io.first_poll_at.values(), default=float("inf"))
-        pending_writes = actuator.pending_writes(
-            now, config.PLC_STARTUP_MAX_AGE, latest_first_poll
-        )
-        command_ready = not pending_writes
+        command_ready = actuator.has_commands()
         if not missing_sensors and command_ready:
             print(
                 f"Communication ready after {now - started:.1f}s. "
@@ -43,7 +39,7 @@ async def wait_for_plc(sensor_io, actuator):
         if missing_sensors:
             pending.append(f"recent polls for sensor IDs {missing_sensors}")
         if not command_ready:
-            pending.append("recent PLC writes after initial polls: " + ", ".join(pending_writes))
+            pending.append("initial pump-speed and voted-temperature register writes")
         status = "; ".join(pending)
         if now - started >= config.PLC_STARTUP_TIMEOUT:
             raise TimeoutError(
@@ -72,12 +68,12 @@ async def simulation_loop(plant, sensor_io, actuator, logger):
                       if config.HEAT_STEP_ENABLED and elapsed_before >= config.HEAT_STEP_TIME_S
                       else config.HEAT_INPUT_KW)
         flow_before = plant.flow_l_min
-        plant.update(commands.cooling_on, config.delta_time,
-                     pump_speed_pct=commands.speed_pct,
-                     valve_open=commands.valve_open, heat_input_kw=heat_input)
+        plant.update(commands['cooling_on'], config.delta_time,
+                     pump_speed_pct=commands['speed_pct'],
+                     valve_open=commands['valve_open'], heat_input_kw=heat_input)
 
         elapsed_time = (step + 1) * config.delta_time
-        cooling_status = "ON" if commands.cooling_on else "OFF"
+        cooling_status = "ON" if commands['cooling_on'] else "OFF"
         sensor_status = " | ".join(
             f"Sensor {device_id}: {value:.1f} C"
             for device_id, value in reported_temperatures.items()
@@ -86,10 +82,10 @@ async def simulation_loop(plant, sensor_io, actuator, logger):
             f"Time: {elapsed_time:.1f}s | "
             f"Temperature: {plant.temperature:.1f} C | "
             f"{sensor_status} | "
-            f"Cooling: {cooling_status} | Pump: {commands.speed_pct}% | "
+            f"Cooling: {cooling_status} | Pump: {commands['speed_pct']}% | "
             f"Flow: {plant.flow_l_min:.1f} L/min | "
             f"Heat in/out: {heat_input:.1f}/{plant.heat_removed_kw:.1f} kW | "
-            f"Vote valid: {commands.vote_valid} | Rejected: {commands.rejected_sensors}",
+            f"Vote valid: {commands['vote_valid']} | Rejected: {commands['rejected_sensors']}",
             flush=True,
         )
 
@@ -99,13 +95,13 @@ async def simulation_loop(plant, sensor_io, actuator, logger):
             Sensor_2_Temperature=reported_temperatures[2],
             Sensor_3_Temperature=reported_temperatures[3],
             Reported_Flow=readings[4] / 10.0, Reported_Inlet=readings[5] / 10.0,
-            Voted_Temperature=commands.voted_temperature_c,
-            Vote_Valid=commands.vote_valid, Sensor_1_Rejected=commands.rejected_sensors[0],
-            Sensor_2_Rejected=commands.rejected_sensors[1],
-            Sensor_3_Rejected=commands.rejected_sensors[2], Sensor_Fault=commands.sensor_fault,
-            Cooling_ON=commands.cooling_on, Valve_Open=commands.valve_open,
-            Pump_Speed_Percent=commands.speed_pct, High_Temp_Alarm=commands.high_alarm,
-            Low_Flow_Alarm=commands.low_flow_alarm, Flow_Before=flow_before,
+            Voted_Temperature=commands['voted_temperature_c'],
+            Vote_Valid=commands['vote_valid'], Sensor_1_Rejected=commands['rejected_sensors'][0],
+            Sensor_2_Rejected=commands['rejected_sensors'][1],
+            Sensor_3_Rejected=commands['rejected_sensors'][2], Sensor_Fault=commands['sensor_fault'],
+            Cooling_ON=commands['cooling_on'], Valve_Open=commands['valve_open'],
+            Pump_Speed_Percent=commands['speed_pct'], High_Temp_Alarm=commands['high_alarm'],
+            Low_Flow_Alarm=commands['low_flow_alarm'], Flow_Before=flow_before,
             Next_Flow=plant.flow_l_min, Heat_Input_kW=heat_input,
             Heat_Removed_kW=plant.heat_removed_kw, Next_Temperature=plant.temperature,
         )
@@ -156,7 +152,7 @@ async def main():
         )
     else:
         print("Baseline: all sensors report honest measurements.", flush=True)
-    print("OpenPLC must poll IDs 1..5 and write ALL command/status channels.", flush=True)
+    print("OpenPLC polls IDs 1..5; startup waits for the two command registers.", flush=True)
     print("Voting and variable-speed control execute in the PLC.", flush=True)
 
     log_mode = f"sensor-{config.COMPROMISED_SENSOR_ID}-stuck" if config.SENSOR_ATTACK_ENABLED else "baseline"

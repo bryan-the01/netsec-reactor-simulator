@@ -51,8 +51,8 @@ Write holding registers 0..1 in one FC16 group, offset 0, count 2, every 100 ms:
 | 0 | Pump speed, integer 0..100% | `%QW0` |
 | 1 | Voted temperature x10 (interpret only if coil 4 is true) | `%QW1` |
 
-The server also accepts FC05/FC06 writes to individual mapped points. Pump values
-outside 0..100 are rejected. Alarm and voting bits are PLC-written telemetry, not
+The server also accepts FC05/FC06 writes to individual mapped points. Pump speed must be 0..100%; the reactor model checks this when applying it.
+The standard datastore does not add custom validation to incoming writes. Alarm and voting bits are PLC-written telemetry, not
 decisions made by Python. Coil and register groups are separate Modbus requests,
 so the command/status mirror is not an atomic PLC-scan snapshot.
 
@@ -136,11 +136,14 @@ If full-flow configuration changes, update the PLC's design-flow constant too.
 ## Startup, logs, and limitations
 
 Simulated time stays at zero until all five devices have recent FC04 polls and
-all nine coils/two command registers have recent writes after the initial polls.
-Missing channels are listed in the startup message. OpenPLC may need time to
+both holding command registers have been initialized by PLC writes. Registers
+start at 65535 as an explicit "not received yet" marker; valid zero commands
+therefore count as received. This assumes the verified coil mapping is deployed:
+it does not track coil writes, per-address timestamps, or actuator-write freshness.
+The startup message lists missing polls or initial register writes. OpenPLC may need time to
 retry connections if it started before Python. The default startup timeout is 60 s.
 
-This observes valid operations, not authenticated PLC identity. A monitoring client
+Sensor poll tracking observes valid read operations, not authenticated PLC identity. A monitoring client
 can also create sensor reads. It is a startup check, not a runtime watchdog:
 commands and PLC input images retain their last values when disconnected.
 An HMI read success does not prove that the PLC is still updating commands.
@@ -168,7 +171,7 @@ python -m unittest tests.test_contracts tests.test_devices.PhysicsAndLogTests te
 python -m unittest tests.test_devices.DeviceTests -v
 ```
 
-The first command checks datastore contracts, saved mappings, physics, logging,
+The actuator uses a standard ModbusDeviceContext. snapshot() returns a plain\nPython dictionary; the HMI and launcher read its named entries.\n\nThe first command checks datastore contracts, saved mappings, physics, logging,
 and launcher behavior without network sockets. The second exercises real local
 TCP clients/servers. Neither substitutes for building and testing the PLC program
 in OpenPLC Editor. Local implementation verification passed the eight non-socket

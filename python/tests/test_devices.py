@@ -72,38 +72,35 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse((await self.command_client.write_coils(address=0, values=bits, device_id=1)).isError())
         self.assertFalse((await self.command_client.write_registers(address=0, values=[75, 700], device_id=1)).isError())
         c = self.actuator.snapshot()
-        self.assertEqual((c.speed_pct, c.voted_temperature_c, c.rejected_sensors), (75, 70.0, (False, False, True)))
-        self.plant.update(c.cooling_on, 1.0, pump_speed_pct=c.speed_pct, valve_open=c.valve_open)
+        self.assertEqual((c['speed_pct'], c['voted_temperature_c'], c['rejected_sensors']), (75, 70.0, (False, False, True)))
+        self.plant.update(c['cooling_on'], 1.0, pump_speed_pct=c['speed_pct'], valve_open=c['valve_open'])
         self.assertEqual(self.plant.flow_l_min, 3.0)
         for _ in range(5):
             self.plant.update(True, 1.0, pump_speed_pct=75, valve_open=True)
         self.assertEqual(self.plant.flow_l_min, 9.0)
-        response = await self.command_client.write_registers(address=0, values=[101, 900], device_id=1)
-        self.assertTrue(response.isError())
-        self.assertEqual(self.actuator.snapshot().speed_pct, 75)
-        self.assertEqual(self.actuator.snapshot().voted_temperature_c, 70.0)
+        # The standard datastore stores values; the physical model validates speed.
+        with self.assertRaises(ValueError):
+            self.plant.update(True, 1.0, pump_speed_pct=101)
 
-    async def test_readiness_requires_all_new_channels(self):
+    async def test_readiness_requires_initial_command_registers(self):
         await self.poll_all()
         await self.command_client.write_coil(address=0, value=False, device_id=1)
-        pending = self.actuator.pending_writes(time.monotonic(), 2, max(self.io.first_poll_at.values()))
-        self.assertIn("register 0", pending)
-        self.assertIn("coil 8", pending)
+        self.assertFalse(self.actuator.has_commands())
         waiter = asyncio.create_task(wait_for_plc(self.io, self.actuator))
         await asyncio.sleep(0.02)
         self.assertFalse(waiter.done())
         await self.command_client.write_coils(address=0, values=[False] * 9, device_id=1)
         await self.command_client.write_registers(address=0, values=[0, 700], device_id=1)
         await asyncio.wait_for(waiter, 1)
-        self.assertIn("coil 0", self.actuator.pending_writes(time.monotonic() + 3, 2, 0))
+        self.assertTrue(self.actuator.has_commands())
 
     async def test_partial_command_ranges_and_unavailable_vote(self):
         for i in range(9):
             self.assertFalse((await self.command_client.write_coil(address=i, value=False, device_id=1)).isError())
         await self.command_client.write_register(address=0, value=100, device_id=1)
         await self.command_client.write_register(address=1, value=0, device_id=1)
-        self.assertIsNone(self.actuator.snapshot().voted_temperature_c)
-        self.assertEqual(self.actuator.pending_writes(time.monotonic(), 2, 0), [])
+        self.assertIsNone(self.actuator.snapshot()['voted_temperature_c'])
+        self.assertTrue(self.actuator.has_commands())
 
 
 class PhysicsAndLogTests(unittest.TestCase):

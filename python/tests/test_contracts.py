@@ -46,30 +46,27 @@ class ContractTests(unittest.TestCase):
         self.assertIsNone(self.actuator.store.setValues(15, 0, [True, False, True, False, True, False, False, True, True]))
         self.assertIsNone(self.actuator.store.setValues(16, 0, [75, 700]))
         c = self.actuator.snapshot()
-        self.assertEqual((c.speed_pct, c.voted_temperature_c, c.rejected_sensors), (75, 70, (False, False, True)))
-        self.assertTrue(c.sensor_fault)
-        self.plant.update(c.cooling_on, 1, pump_speed_pct=c.speed_pct, valve_open=c.valve_open)
+        self.assertEqual((c['speed_pct'], c['voted_temperature_c'], c['rejected_sensors']), (75, 70, (False, False, True)))
+        self.assertTrue(c['sensor_fault'])
+        self.plant.update(c['cooling_on'], 1, pump_speed_pct=c['speed_pct'], valve_open=c['valve_open'])
         self.assertEqual(self.plant.flow_l_min, 3)
         self.assertAlmostEqual(self.plant.heat_removed_kw, 9.405)
 
-    def test_invalid_speed_and_address_do_not_refresh_readiness(self):
-        self.assertEqual(self.actuator.store.setValues(16, 0, [101, 999]), 3)
+    def test_standard_context_checks_address_bounds(self):
         self.assertEqual(self.actuator.store.setValues(16, 2, [75]), ExcCodes.ILLEGAL_ADDRESS)
-        self.assertEqual(self.actuator.last_write_at, {})
-        self.assertEqual(self.actuator.words.getValues(1, 2), [0, 0])
+        self.assertFalse(self.actuator.has_commands())
 
-    def test_startup_requires_every_write_after_all_first_polls(self):
+    def test_startup_accepts_valid_zero_commands_without_custom_tracking(self):
         for i in range(1, 6):
             self.io.context[i].getValues(4, 0, 1)
-        latest = max(self.io.first_poll_at.values())
-        self.actuator.store.setValues(5, 0, [False])
-        self.assertIn("register 0", self.actuator.pending_writes(time.monotonic(), 2, latest))
-        self.actuator.store.setValues(15, 0, [False] * 9)
-        self.actuator.store.setValues(16, 0, [0, 0])
-        self.assertEqual(self.actuator.pending_writes(time.monotonic(), 2, latest), [])
+        self.assertFalse(self.actuator.has_commands())
+        self.actuator.store.setValues(6, 0, [0])
+        self.assertFalse(self.actuator.has_commands())
+        self.actuator.store.setValues(6, 1, [0])
+        self.assertTrue(self.actuator.has_commands())
+        self.assertEqual(self.actuator.snapshot()['speed_pct'], 0)
+        self.assertIsNone(self.actuator.snapshot()['voted_temperature_c'])
         complete(wait_for_plc(self.io, self.actuator))
-        self.assertIsNone(self.actuator.snapshot().voted_temperature_c)
-        self.assertTrue(self.actuator.pending_writes(time.monotonic() + 3, 2, latest))
 
     def test_saved_remote_maps_match_st_locations(self):
         root = Path(__file__).resolve().parents[2] / "OpenPLC"

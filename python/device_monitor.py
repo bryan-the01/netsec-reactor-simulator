@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from pymodbus.client import ModbusTcpClient
 
 import config
-from cooling_actuator import Commands
 
 
 @dataclass(frozen=True)
@@ -11,7 +10,7 @@ class DeviceState:
     temperatures_c: tuple
     flow_l_min: float
     inlet_temperature_c: float
-    commands: Commands
+    commands: dict
 
 
 class DeviceMonitor:
@@ -34,8 +33,13 @@ class DeviceMonitor:
             address=0, count=9, device_id=1)).bits[:9]]
         speed, voted = self.checked(self.actuator.read_holding_registers(
             address=0, count=2, device_id=1)).registers
-        commands = Commands(*bits[:5], tuple(bits[5:8]), bits[8], speed,
-                            voted / 10.0 if bits[4] else None)
+        commands = {
+            "cooling_on": bits[0], "high_alarm": bits[1],
+            "valve_open": bits[2], "low_flow_alarm": bits[3],
+            "vote_valid": bits[4], "rejected_sensors": tuple(bits[5:8]),
+            "sensor_fault": bits[8], "speed_pct": speed,
+            "voted_temperature_c": voted / 10.0 if bits[4] else None,
+        }
         return DeviceState(tuple(values[:3]), values[3], values[4], commands)
 
     def close(self):

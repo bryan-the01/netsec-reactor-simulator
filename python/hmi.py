@@ -33,16 +33,16 @@ class HMI:
             c = s.commands
             rows = {
                 "Sensors": " / ".join(f"{t:.1f} C" for t in s.temperatures_c),
-                "Voted temperature": f"{c.voted_temperature_c:.1f} C" if c.vote_valid else "UNAVAILABLE",
-                "Sensor status": " / ".join("REJECTED" if r else "ACCEPTED" for r in c.rejected_sensors)
-                                 if c.vote_valid else "NO CONSENSUS / NOT READY",
+                "Voted temperature": f"{c['voted_temperature_c']:.1f} C" if c['vote_valid'] else "UNAVAILABLE",
+                "Sensor status": " / ".join("REJECTED" if r else "ACCEPTED" for r in c['rejected_sensors'])
+                                 if c['vote_valid'] else "NO CONSENSUS / NOT READY",
                 "Flow": f"{s.flow_l_min:.1f} L/min",
                 "Inlet": f"{s.inlet_temperature_c:.1f} C",
-                "Pump command": f"{c.speed_pct}%",
-                "Cooling / valve": f"{'ON' if c.cooling_on else 'OFF'} / {'OPEN' if c.valve_open else 'CLOSED'}",
-                "High-temperature alarm": ("ON" if c.high_alarm else "OFF") if c.vote_valid else "ASSESSMENT UNAVAILABLE",
-                "Low-flow alarm": "ON" if c.low_flow_alarm else "OFF",
-                "Sensor fault": "ON" if c.sensor_fault else "OFF",
+                "Pump command": f"{c['speed_pct']}%",
+                "Cooling / valve": f"{'ON' if c['cooling_on'] else 'OFF'} / {'OPEN' if c['valve_open'] else 'CLOSED'}",
+                "High-temperature alarm": ("ON" if c['high_alarm'] else "OFF") if c['vote_valid'] else "ASSESSMENT UNAVAILABLE",
+                "Low-flow alarm": "ON" if c['low_flow_alarm'] else "OFF",
+                "Sensor fault": "ON" if c['sensor_fault'] else "OFF",
                 "Last read": datetime.now().strftime("%H:%M:%S"),
             }
             for name, text in rows.items():
