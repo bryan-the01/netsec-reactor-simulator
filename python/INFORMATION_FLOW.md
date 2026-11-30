@@ -1,45 +1,77 @@
-# Current information flow
+# How one simulated second works
 
-## Working simulation
+The Python process owns the simulated plant state. It tracks the mixed coolant
+temperature, coolant flow, and inlet temperature. Three virtual temperature
+instruments read the same plant state. The configured compromised sensor can
+instead report a fixed false value, while the physical temperature continues to
+be calculated independently.
 
-1. Reactor owns and updates the actual simulated temperature.
-2. TemperatureSensor reads that reactor state and returns temperature scaled by 10.
-3. Main schedules the operations. It is simulation orchestration, not a physical device.
-4. PLCModule is the Python Modbus TCP client interface. It writes the scaled measurement to OpenPLC holding register 1024.
-5. OpenPLC is the Modbus TCP server and runs the control logic. It determines cooling and high-temperature alarm states.
-6. Python requests the cooling command from coil 0 and the alarm state from coil 1.
-7. The reactor applies the cooling command when advancing its temperature.
-8. The CSV logger records actual temperature, reported temperature, PLC outputs, and next temperature for experiment evaluation.
+At the start of each interval, Python sends three temperatures, the current
+flow, and the inlet temperature to OpenPLC over Modbus TCP. The measurements
+are scaled by ten so one register represents a value to one decimal place.
+OpenPLC checks whether at least two temperature sensors agree within 5 C. When
+two agree, it uses their average and marks the other sensor rejected. If all
+three agree, it averages all three. If there is no majority, it marks the
+temperature unavailable and requests 100% pump speed as the cooling fallback.
 
-Python initiates both the temperature write and the output reads. The output values return from OpenPLC in response to those reads. PLCModule is a communication interface, not the PLC control program.
+When a valid temperature is available, the PLC requests 0% pump speed at or
+below 60 C, 100% at or above 85 C, and a linear value between those points.
+It enables the cooling valve whenever the requested speed is above zero.
+The high-temperature alarm activates at 90 C. A low-flow alarm activates if
+measured flow stays below half the requested design flow for three seconds.
 
-## Agreed HMI design (not yet connected)
+Python reads the controller outputs and advances the process model. Pump speed,
+cooling enable, and valve state determine a target coolant flow. Flow approaches
+that target at no more than 3 L/min per second. The model converts flow from
+liters per minute to kilograms per second, then calculates heat carried away:
 
-The HMI will run independently and poll OpenPLC through its own client connection.
-It will read temperature and cooling/alarm status from the PLC, not directly from
-the sensor or reactor. It will show connection/update status and identify stale data.
+Heat removed (kW) = mass flow (kg/s) x specific heat (kJ/kg-K) x
+(outlet temperature (C) - inlet temperature (C)).
 
-Sensor -> Python Modbus write -> OpenPLC
-HMI -> Modbus read requests -> OpenPLC -> responses -> HMI display
-OpenPLC -> cooling response to Python -> reactor update
+It updates the mixed coolant temperature from the net heat:
 
-## Ground truth and future FDI experiment
+Next temperature (C) = current temperature + (heat input - heat removed) x
+elapsed seconds / thermal capacity (kJ/K).
 
-Actual reactor temperature is simulation ground truth for CSV evaluation. It must
-not be used as an independent live temperature source for the operator HMI or as
-an automatic correction to the PLC measurement.
+The live run increases heat input from 20 kW to 40 kW after 30 simulated
+seconds. Offline comparison mode holds heat input at 20 kW and runs fixed pump
+speeds of 25% and 75%. Each run writes sensor readings, controller outputs,
+flow, heat input, heat removed, and the next temperature to a timestamped CSV
+under python/results/.
 
-The planned communication-path FDI experiment will keep the sensor honest and
-alter the measurement delivered to OpenPLC. If that value is altered before it
-reaches the PLC, both PLC control and the HMI reading that register see the
-altered value. Simulation-side value manipulation is not actual network interception.
+## Modbus register map
 
-An independent HMI-to-sensor monitoring path is not part of the current design;
-it could be explored later as a separate discrepancy-detection mechanism.
+All addresses are zero-based. The server mapping uses seven holding registers
+and eight coils.
 
-## Architecture decision
+| Signal | PLC location | Modbus address | Direction |
+|---|---|---:|---|
+| Sensor 1 temperature x10 | %MW0 | Holding 0 | Python to PLC |
+| Sensor 2 temperature x10 | %MW1 | Holding 1 | Python to PLC |
+| Sensor 3 temperature x10 | %MW2 | Holding 2 | Python to PLC |
+| Coolant flow x10 | %MW3 | Holding 3 | Python to PLC |
+| Inlet temperature x10 | %MW4 | Holding 4 | Python to PLC |
+| Voted temperature x10 | %MW5 | Holding 5 | PLC to Python/HMI |
+| Pump speed percent | %MW6 | Holding 6 | PLC to Python/HMI |
+| Cooling enable | %QX0.0 | Coil 0 | PLC to Python/HMI |
+| High-temperature alarm | %QX0.1 | Coil 1 | PLC to Python/HMI |
+| Cooling valve open | %QX0.2 | Coil 2 | PLC to Python |
+| Low-flow alarm | %QX0.3 | Coil 3 | PLC to Python/HMI |
+| Sensor vote valid | %QX0.4 | Coil 4 | PLC to HMI |
+| Sensor 1 rejected | %QX0.5 | Coil 5 | PLC to HMI |
+| Sensor 2 rejected | %QX0.6 | Coil 6 | PLC to HMI |
+| Sensor 3 rejected | %QX0.7 | Coil 7 | PLC to HMI |
 
-Keep the working Python-client / OpenPLC-server arrangement. A common alternative
-is for the PLC to poll sensor or remote I/O servers and command actuator outputs.
-The current arrangement is a deliberate simulated-plant coupling choice, not a
-claim to reproduce that alternative's exact field-device communication roles.
+The GRFICS bridge scales the calculated coolant flow against the 12 L/min
+design flow and sends it to the Feed 2 visual input. It also sends the
+temperature-derived purge setpoint used by Alex's current visualization.
+That purge setpoint is a display mapping, not a calculated plant pressure.
+
+## Model assumptions
+
+This is a lumped, well-mixed coolant model for an educational CPS experiment.
+It assumes constant water density and heat capacity, a fixed inlet temperature,
+a 100 kJ/K effective thermal capacity, and a pump-speed-to-flow relationship
+that is linear up to 12 L/min. It does not model fission dynamics, boiling,
+pipe pressure, heat-exchanger behavior, or plant-specific safety limits.
+

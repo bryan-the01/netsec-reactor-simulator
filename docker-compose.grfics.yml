@@ -1,0 +1,36 @@
+services:
+  plc-proxy:
+    image: alpine/socat
+    container_name: plc-proxy
+    network_mode: host
+    command: TCP-LISTEN:502,bind=172.17.0.1,fork,reuseaddr TCP:127.0.0.1:502
+    restart: unless-stopped
+
+  reactor-sim:
+    image: python:3.11-slim
+    container_name: reactor-sim
+    working_dir: /app
+    volumes:
+      - ./python:/app
+    environment:
+      PLC_IP: ${PLC_IP:-172.17.0.1}
+      PLC_PORT: ${PLC_PORT:-502}
+      GRFICS_ENABLED: "true"
+      GRFICS_SIM_IP: ${GRFICS_SIM_IP:-192.168.95.11}
+      GRFICS_PURGE_IP: ${GRFICS_PURGE_IP:-192.168.95.12}
+      SIMULATION_DURATION_S: ${SIMULATION_DURATION_S:-90}
+    command: >-
+      sh -c "python -m pip install --no-cache-dir -r requirements.txt &&
+      python main.py --duration ${SIMULATION_DURATION_S:-90}"
+    networks:
+      - default
+      - grfics_net
+    depends_on:
+      - plc-proxy
+
+networks:
+  default:
+    driver: bridge
+  grfics_net:
+    external: true
+    name: grficsv3_b-ics-net

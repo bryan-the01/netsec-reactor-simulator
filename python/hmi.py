@@ -1,52 +1,36 @@
+"""Operator panel for three sensor readings and coolant-loop outputs."""
+
 import tkinter as tk
 from datetime import datetime
 
-from pymodbus.client import ModbusTcpClient
-
-import config
+from plc_module import PLCModule
 
 
 class HMI:
     def __init__(self):
         self.window = tk.Tk()
         self.window.title("Reactor — Operator Panel")
-        self.window.geometry("600x570")
+        self.window.geometry("650x640")
+        self.plc = PLCModule()
 
-        self.client = ModbusTcpClient(
-            config.PLC_IP,
-            port=config.PLC_PORT,
-            timeout=1,
-        )
-        self.device_id = config.DEVICE_ID
-
-        self.connection_text = tk.StringVar(
-            value="NOT CONNECTED"
-        )
-        self.temperature_text = tk.StringVar(
-            value="--.- °C"
-        )
-        self.voting_text = tk.StringVar(
-            value="Voting: UNKNOWN"
-        )
-        self.cooling_text = tk.StringVar(
-            value="Cooling command: UNKNOWN"
-        )
-        self.alarm_text = tk.StringVar(
-            value="High-temp alarm: UNKNOWN"
-        )
-        self.fault_text = tk.StringVar(
-            value="Sensor fault alarm: UNKNOWN"
-        )
-        self.last_update_text = tk.StringVar(
-            value="Last successful PLC read: --"
-        )
+        self.connection_text = tk.StringVar(value="NOT CONNECTED")
+        self.temperature_text = tk.StringVar(value="--.- C")
+        self.vote_text = tk.StringVar(value="Voting: UNKNOWN")
+        self.flow_text = tk.StringVar(value="Coolant flow: --.- L/min")
+        self.inlet_text = tk.StringVar(value="Inlet temperature: --.- C")
+        self.pump_text = tk.StringVar(value="Pump speed: --%")
+        self.cooling_text = tk.StringVar(value="Cooling command: UNKNOWN")
+        self.valve_text = tk.StringVar(value="Cooling valve: UNKNOWN")
+        self.alarm_text = tk.StringVar(value="High-temp alarm: UNKNOWN")
+        self.low_flow_text = tk.StringVar(value="Low-flow alarm: UNKNOWN")
+        self.fault_text = tk.StringVar(value="Sensor fault: UNKNOWN")
+        self.last_update_text = tk.StringVar(value="Last successful PLC read: --")
 
         tk.Label(
             self.window,
             text="REACTOR — OPERATOR PANEL",
             font=("Arial", 17, "bold"),
-        ).pack(pady=15)
-
+        ).pack(pady=12)
         self.connection_label = tk.Label(
             self.window,
             textvariable=self.connection_text,
@@ -58,246 +42,142 @@ class HMI:
             self.window,
             text="PLC VOTED TEMPERATURE",
             font=("Arial", 11),
-        ).pack(pady=(15, 0))
-
+        ).pack(pady=(12, 0))
         self.temperature_label = tk.Label(
             self.window,
             textvariable=self.temperature_text,
-            font=("Arial", 32, "bold"),
+            font=("Arial", 30, "bold"),
         )
         self.temperature_label.pack()
+        self.vote_label = tk.Label(self.window, textvariable=self.vote_text)
+        self.vote_label.pack()
 
-        self.voting_label = tk.Label(
+        sensors = tk.LabelFrame(
             self.window,
-            textvariable=self.voting_text,
+            text="Temperature sensor readings",
+            padx=12,
+            pady=8,
         )
-        self.voting_label.pack()
-
-        sensor_frame = tk.LabelFrame(
-            self.window,
-            text="Sensor measurements received by PLC",
-            padx=15,
-            pady=10,
-        )
-        sensor_frame.pack(
-            fill="x",
-            padx=20,
-            pady=15,
-        )
-
+        sensors.pack(fill="x", padx=18, pady=12)
         self.sensor_values = []
         self.sensor_statuses = []
         self.sensor_status_labels = []
-
         for index in range(3):
-            value = tk.StringVar(value="--.- °C")
-            status = tk.StringVar(value="UNKNOWN")
-
-            tk.Label(
-                sensor_frame,
-                text=f"Sensor {index + 1}",
-            ).grid(
-                row=index,
-                column=0,
-                padx=10,
-                pady=5,
+            value = tk.StringVar(value="--.- C")
+            state = tk.StringVar(value="UNKNOWN")
+            tk.Label(sensors, text=f"Sensor {index + 1}").grid(
+                row=index, column=0, padx=10, pady=4, sticky="w"
             )
-
             tk.Label(
-                sensor_frame,
+                sensors,
                 textvariable=value,
-                font=("Arial", 13, "bold"),
-            ).grid(
-                row=index,
-                column=1,
-                padx=15,
-            )
-
-            status_label = tk.Label(
-                sensor_frame,
-                textvariable=status,
-            )
-            status_label.grid(
-                row=index,
-                column=2,
-                padx=10,
-            )
-
+                font=("Arial", 12, "bold"),
+            ).grid(row=index, column=1, padx=12, sticky="w")
+            state_label = tk.Label(sensors, textvariable=state)
+            state_label.grid(row=index, column=2, padx=10, sticky="w")
             self.sensor_values.append(value)
-            self.sensor_statuses.append(status)
-            self.sensor_status_labels.append(status_label)
+            self.sensor_statuses.append(state)
+            self.sensor_status_labels.append(state_label)
 
-        tk.Label(
+        process = tk.LabelFrame(
             self.window,
-            textvariable=self.cooling_text,
-            font=("Arial", 13),
-        ).pack(pady=5)
-
-        self.alarm_label = tk.Label(
-            self.window,
-            textvariable=self.alarm_text,
+            text="Coolant loop",
+            padx=12,
+            pady=8,
         )
-        self.alarm_label.pack(pady=5)
-
-        self.fault_label = tk.Label(
-            self.window,
-            textvariable=self.fault_text,
-        )
-        self.fault_label.pack(pady=5)
-
-        tk.Label(
-            self.window,
-            textvariable=self.last_update_text,
-        ).pack(pady=15)
-
-    def check_response(self, response, description):
-        if response.isError():
-            raise RuntimeError(
-                f"{description}: {response}"
+        process.pack(fill="x", padx=18, pady=(0, 12))
+        for row, variable in enumerate(
+            (self.flow_text, self.inlet_text, self.pump_text)
+        ):
+            tk.Label(process, textvariable=variable).grid(
+                row=row, column=0, padx=10, pady=3, sticky="w"
             )
-        return response
 
-    def read_plc(self):
-        # %IW0, %IW1, %IW2: individual sensor measurements.
-        sensors = self.check_response(
-            self.client.read_input_registers(
-                address=0,
-                count=3,
-                device_id=self.device_id,
-            ),
-            "Sensor read failed",
-        )
+        for variable in (
+            self.cooling_text,
+            self.valve_text,
+            self.alarm_text,
+            self.low_flow_text,
+            self.fault_text,
+            self.last_update_text,
+        ):
+            tk.Label(self.window, textvariable=variable).pack(pady=2)
 
-        # %MW0: voted temperature, scaled by 10.
-        voted = self.check_response(
-            self.client.read_holding_registers(
-                address=1024,
-                count=1,
-                device_id=self.device_id,
-            ),
-            "Voted-temperature read failed",
-        )
-
-        # %QX0.0 through %QX0.6: outputs and voting flags.
-        outputs = self.check_response(
-            self.client.read_coils(
-                address=0,
-                count=7,
-                device_id=self.device_id,
-            ),
-            "PLC status read failed",
-        )
-
-        return (
-            [value / 10.0 for value in sensors.registers],
-            voted.registers[0] / 10.0,
-            [bool(value) for value in outputs.bits[:7]],
-        )
-
-    def update_values(self, temperatures, voted, flags):
-        (
-            cooling,
-            high_alarm,
-            voting_valid,
-            rejected1,
-            rejected2,
-            rejected3,
-            sensor_fault,
-        ) = flags
-
+    def update_values(self, state):
+        outputs = state.outputs
         self.connection_text.set("PLC READ SUCCESSFUL")
         self.connection_label.config(fg="green")
+        self.flow_text.set(f"Coolant flow: {state.flow_l_min:.1f} L/min")
+        self.inlet_text.set(
+            f"Inlet temperature: {state.inlet_temperature_c:.1f} C"
+        )
+        self.pump_text.set(f"Pump speed: {outputs.speed_pct}%")
+        self.cooling_text.set(
+            f"Cooling command: {'ON' if outputs.cooling_on else 'OFF'}"
+        )
+        self.valve_text.set(
+            f"Cooling valve: {'Open' if outputs.valve_open else 'Closed'}"
+        )
+        self.alarm_text.set(
+            "High-temp alarm: "
+            + ("ON" if outputs.high_alarm else "OFF")
+            if outputs.vote_valid
+            else "High-temp assessment: UNAVAILABLE"
+        )
+        self.low_flow_text.set(
+            f"Low-flow alarm: {'ON' if outputs.low_flow_alarm else 'OFF'}"
+        )
+        self.fault_text.set(
+            "Sensor fault: "
+            + (
+                "ON"
+                if (
+                    not outputs.vote_valid
+                    or outputs.rejected_sensor_1
+                    or outputs.rejected_sensor_2
+                    or outputs.rejected_sensor_3
+                )
+                else "OFF"
+            )
+        )
 
-        if voting_valid:
-            self.temperature_text.set(f"{voted:.1f} °C")
+        if outputs.vote_valid:
+            self.temperature_text.set(
+                f"{outputs.voted_temperature_c:.1f} C"
+            )
             self.temperature_label.config(fg="black")
-            self.voting_text.set("Voting: AGREEMENT FOUND")
-            self.voting_label.config(fg="green")
+            self.vote_text.set("Voting: AGREEMENT FOUND")
+            self.vote_label.config(fg="green")
         else:
             self.temperature_text.set("UNAVAILABLE")
             self.temperature_label.config(fg="red")
-            self.voting_text.set(
-                "Voting: NO AGREEMENT — COOLING FALLBACK"
-            )
-            self.voting_label.config(fg="red")
+            self.vote_text.set("Voting: NO CONSENSUS — COOLING FALLBACK")
+            self.vote_label.config(fg="red")
 
-        rejected_flags = [
-            rejected1,
-            rejected2,
-            rejected3,
-        ]
-
-        for index, temperature in enumerate(temperatures):
-            self.sensor_values[index].set(
-                f"{temperature:.1f} °C"
-            )
-
-            if not voting_valid:
-                status = "NO CONSENSUS"
-                color = "red"
-            elif rejected_flags[index]:
-                status = "REJECTED"
-                color = "red"
+        rejected = (
+            outputs.rejected_sensor_1,
+            outputs.rejected_sensor_2,
+            outputs.rejected_sensor_3,
+        )
+        for index, value in enumerate(state.sensor_temperatures_c):
+            self.sensor_values[index].set(f"{value:.1f} C")
+            if not outputs.vote_valid:
+                status, color = "NO CONSENSUS", "red"
+            elif rejected[index]:
+                status, color = "REJECTED", "red"
             else:
-                status = "WITHIN TOLERANCE"
-                color = "green"
-
+                status, color = "WITHIN TOLERANCE", "green"
             self.sensor_statuses[index].set(status)
-            self.sensor_status_labels[index].config(
-                fg=color
-            )
+            self.sensor_status_labels[index].config(fg=color)
 
-        self.cooling_text.set(
-            f"Cooling command: {'ON' if cooling else 'OFF'}"
-        )
-
-        if voting_valid:
-            self.alarm_text.set(
-                f"High-temp alarm: {'ON' if high_alarm else 'OFF'}"
-            )
-        else:
-            self.alarm_text.set(
-                "High-temp assessment: UNAVAILABLE"
-            )
-
-        self.alarm_label.config(
-            fg="red" if high_alarm or not voting_valid else "black"
-        )
-
-        self.fault_text.set(
-            f"Sensor fault alarm: {'ON' if sensor_fault else 'OFF'}"
-        )
-        self.fault_label.config(
-            fg="red" if sensor_fault else "black"
-        )
-
-        timestamp = datetime.now().strftime("%H:%M:%S")
         self.last_update_text.set(
-            f"Last successful PLC read: {timestamp}"
+            "Last successful PLC read: "
+            + datetime.now().strftime("%H:%M:%S")
         )
-
-    def poll_plc(self):
-        try:
-            if not self.client.connect():
-                raise ConnectionError(
-                    "Could not connect to OpenPLC"
-                )
-
-            self.update_values(*self.read_plc())
-
-        except Exception as error:
-            print(f"HMI update failed: {error}")
-            self.client.close()
-            self.mark_stale()
-
-        self.window.after(1000, self.poll_plc)
 
     def mark_stale(self):
-        self.connection_text.set(
-            "PLC READ FAILED — ALL DISPLAYED VALUES STALE"
-        )
+        self.connection_text.set("PLC READ FAILED — DISPLAYED VALUES STALE")
         self.connection_label.config(fg="red")
-
         for status, label in zip(
             self.sensor_statuses,
             self.sensor_status_labels,
@@ -305,14 +185,24 @@ class HMI:
             status.set("STALE")
             label.config(fg="gray")
 
+    def poll_plc(self):
+        try:
+            self.plc.connect()
+            self.update_values(self.plc.read_state())
+        except Exception as error:
+            print(f"HMI update failed: {error}")
+            self.plc.close()
+            self.mark_stale()
+        self.window.after(1000, self.poll_plc)
+
     def run(self):
         self.window.after(0, self.poll_plc)
-
         try:
             self.window.mainloop()
         finally:
-            self.client.close()
+            self.plc.close()
 
 
 if __name__ == "__main__":
     HMI().run()
+

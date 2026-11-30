@@ -1,65 +1,89 @@
+"""Record reported sensor inputs, controller outputs, and process calculations."""
+
 import csv
+from datetime import datetime
 from pathlib import Path
 
 
-def create_log(sensor_ids=None, filename=None):
-    # Create the results folder
-    results_dir = Path(__file__).resolve().parent / "results"
-    results_dir.mkdir(exist_ok=True)
-
-    if filename is None:
-        filename = "baseline.csv" if sensor_ids is None else "baseline-three-sensors.csv"
-    csv_path = results_dir / filename
-    csv_file = open(csv_path, "w", newline="", encoding="utf-8")
-
-    csv_writer = csv.writer(csv_file)
-
-    temperature_columns = (
-        ["Reported_Temperature"] if sensor_ids is None
-        else [f"Sensor_{device_id}_Temperature" for device_id in sensor_ids]
-    )
-    csv_writer.writerow([
-        "Time",
-        "Actual_Temperature",
-        *temperature_columns,
-        "Cooling_ON",
-        "High_Temp_Alarm",
-        "Next_Temperature"
-    ])
-
-    return csv_file, csv_writer
+RESULTS = Path(__file__).resolve().parent / "results"
+COLUMNS = (
+    "Time",
+    "Actual_Temperature",
+    "Sensor_1_Temperature",
+    "Sensor_2_Temperature",
+    "Sensor_3_Temperature",
+    "Voted_Temperature",
+    "Sensor_Vote_Valid",
+    "Sensor_1_Rejected",
+    "Sensor_2_Rejected",
+    "Sensor_3_Rejected",
+    "Cooling_ON",
+    "High_Temp_Alarm",
+    "Low_Flow_Alarm",
+    "Next_Temperature",
+    "Flow_Before_L_Min",
+    "Flow_Applied_L_Min",
+    "Inlet_Temperature_C",
+    "Pump_Speed_Pct",
+    "Valve_Open",
+    "Heat_Input_kW",
+    "Heat_Removed_kW",
+)
 
 
-def write_row(
-    logger,
-    elapsed_time,
-    actual_temperature,
-    reported_temperature,
-    cooling_active,
-    high_temp_alarm,
-    next_temperature
-):
-    csv_file, csv_writer = logger
+class RunLog:
+    def __init__(self, mode):
+        RESULTS.mkdir(exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        self.path = RESULTS / f"{mode}_{stamp}.csv"
 
-    # Record simulation data
-    # main.py supplies the same device order used to create the CSV header.
-    temperature_values = (
-        list(reported_temperature.values())
-        if isinstance(reported_temperature, dict)
-        else [reported_temperature]
-    )
-    csv_writer.writerow([
-        elapsed_time,
-        actual_temperature,
-        *temperature_values,
-        cooling_active,
-        high_temp_alarm,
-        next_temperature
-    ])
+    def __enter__(self):
+        self.file = self.path.open("x", newline="", encoding="utf-8")
+        self.writer = csv.writer(self.file)
+        self.writer.writerow(COLUMNS)
+        return self
 
-    csv_file.flush()
+    def record(
+        self,
+        *,
+        elapsed,
+        temperature_before,
+        readings,
+        voted_temperature_c,
+        vote_valid,
+        rejected_sensors,
+        cooling_on,
+        high_alarm,
+        low_flow_alarm,
+        plant,
+        flow_before,
+        speed_pct,
+        valve_open,
+        heat_input_kw,
+    ):
+        self.writer.writerow(
+            (
+                round(elapsed, 3),
+                round(temperature_before, 4),
+                *(value / 10.0 for value in readings.temperatures_x10),
+                voted_temperature_c,
+                vote_valid,
+                *rejected_sensors,
+                cooling_on,
+                high_alarm,
+                low_flow_alarm,
+                round(plant.temperature, 4),
+                round(flow_before, 3),
+                round(plant.flow_l_min, 3),
+                readings.inlet_x10 / 10.0,
+                speed_pct,
+                valve_open,
+                heat_input_kw,
+                round(plant.heat_removed_kw, 3),
+            )
+        )
+        self.file.flush()
 
+    def __exit__(self, *exc):
+        self.file.close()
 
-def close_log(logger):
-    csv_file, _ = logger
-    csv_file.close()

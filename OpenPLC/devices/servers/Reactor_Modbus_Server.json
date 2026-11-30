@@ -7,6 +7,26 @@
       "tcp"
     ],
     "networkInterface": "127.0.0.1",
-    "port": 502
+    "port": 502,
+    "bufferMapping": {
+      "holdingRegisters": {
+        "qwCount": 0,
+        "mwCount": 7,
+        "mdCount": 0,
+        "mlCount": 0
+      },
+      "coils": {
+        "qxBits": 8,
+        "mxBits": 0
+      },
+      "discreteInputs": {
+        "ixCount": 0,
+        "ixBits": 0
+      },
+      "inputRegisters": {
+        "iwCount": 0
+      },
+      "wordOrder": "high_word_first"
+    }
   }
 }
