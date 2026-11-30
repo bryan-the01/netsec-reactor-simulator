@@ -1,0 +1,30 @@
+{
+  "name": "Coolant_Inlet",
+  "protocol": "modbus-tcp",
+  "modbusTcpConfig": {
+    "transport": "tcp",
+    "host": "127.0.0.1",
+    "port": 1502,
+    "slaveId": 5,
+    "timeout": 1000,
+    "ioGroups": [
+      {
+        "id": "Coolant_Inlet_Read",
+        "name": "Coolant_Inlet_Read",
+        "functionCode": "4",
+        "cycleTime": 100,
+        "offset": "0",
+        "length": 1,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "Coolant_Inlet_Read_0",
+            "name": "Coolant_Inlet_Read_0",
+            "type": "INT",
+            "iecLocation": "%IW4"
+          }
+        ]
+      }
+    ]
+  }
+}

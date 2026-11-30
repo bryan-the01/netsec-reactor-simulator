@@ -1,0 +1,30 @@
+{
+  "name": "Temperature_3",
+  "protocol": "modbus-tcp",
+  "modbusTcpConfig": {
+    "transport": "tcp",
+    "host": "127.0.0.1",
+    "port": 1502,
+    "slaveId": 3,
+    "timeout": 1000,
+    "ioGroups": [
+      {
+        "id": "Temperature_3_Read",
+        "name": "Temperature_3_Read",
+        "functionCode": "4",
+        "cycleTime": 100,
+        "offset": "0",
+        "length": 1,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "Temperature_3_Read_0",
+            "name": "Temperature_3_Read_0",
+            "type": "INT",
+            "iecLocation": "%IW2"
+          }
+        ]
+      }
+    ]
+  }
+}

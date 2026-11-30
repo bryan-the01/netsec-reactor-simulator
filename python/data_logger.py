@@ -1,65 +1,26 @@
+"""Record exposed measurements, PLC-written status, and physical state."""
 import csv
+from datetime import datetime
 from pathlib import Path
 
 
-def create_log(sensor_ids=None, filename=None):
-    # Create the results folder
-    results_dir = Path(__file__).resolve().parent / "results"
-    results_dir.mkdir(exist_ok=True)
+class RunLog:
+    def __init__(self, mode, directory=None):
+        directory = Path(directory) if directory else Path(__file__).parent / "results"
+        directory.mkdir(parents=True, exist_ok=True)
+        self.path = directory / f"{mode}-{datetime.now():%Y%m%d-%H%M%S-%f}.csv"
+        self.file = self.path.open("w", newline="", encoding="utf-8")
+        self.writer = None
 
-    if filename is None:
-        filename = "baseline.csv" if sensor_ids is None else "baseline-three-sensors.csv"
-    csv_path = results_dir / filename
-    csv_file = open(csv_path, "w", newline="", encoding="utf-8")
+    def record(self, **row):
+        if self.writer is None:
+            self.writer = csv.DictWriter(self.file, fieldnames=list(row))
+            self.writer.writeheader()
+        self.writer.writerow(row)
+        self.file.flush()
 
-    csv_writer = csv.writer(csv_file)
+    def __enter__(self):
+        return self
 
-    temperature_columns = (
-        ["Reported_Temperature"] if sensor_ids is None
-        else [f"Sensor_{device_id}_Temperature" for device_id in sensor_ids]
-    )
-    csv_writer.writerow([
-        "Time",
-        "Actual_Temperature",
-        *temperature_columns,
-        "Cooling_ON",
-        "High_Temp_Alarm",
-        "Next_Temperature"
-    ])
-
-    return csv_file, csv_writer
-
-
-def write_row(
-    logger,
-    elapsed_time,
-    actual_temperature,
-    reported_temperature,
-    cooling_active,
-    high_temp_alarm,
-    next_temperature
-):
-    csv_file, csv_writer = logger
-
-    # Record simulation data
-    # main.py supplies the same device order used to create the CSV header.
-    temperature_values = (
-        list(reported_temperature.values())
-        if isinstance(reported_temperature, dict)
-        else [reported_temperature]
-    )
-    csv_writer.writerow([
-        elapsed_time,
-        actual_temperature,
-        *temperature_values,
-        cooling_active,
-        high_temp_alarm,
-        next_temperature
-    ])
-
-    csv_file.flush()
-
-
-def close_log(logger):
-    csv_file, _ = logger
-    csv_file.close()
+    def __exit__(self, *args):
+        self.file.close()

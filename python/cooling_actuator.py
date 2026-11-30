@@ -1,30 +1,40 @@
-"""Simulated cooling actuator: Modbus TCP coil 0, port 1503.
+"""PLC-written commands/status: TCP 1503 unit 1, PyModbus 3.11.1.
 
-OpenPLC writes the command; the reactor simulation reads cooling_active.
-Requires PyModbus 3.11.1. This module makes no control decisions.
+Coils 0..8 mirror PLC outputs; HR 0/1 contain pump % and voted temp x10.
+Last commands persist on disconnect; startup checking is not a watchdog.
 """
-import argparse
-import asyncio
 import time
-from contextlib import suppress
+from dataclasses import dataclass
 
-from pymodbus.datastore import (
-    ModbusDeviceContext,
-    ModbusSequentialDataBlock,
-    ModbusServerContext,
-)
+from pymodbus.datastore import ModbusDeviceContext, ModbusSequentialDataBlock, ModbusServerContext
 from pymodbus.server import ModbusTcpServer
 
 
+@dataclass(frozen=True)
+class Commands:
+    cooling_on: bool
+    high_alarm: bool
+    valve_open: bool
+    low_flow_alarm: bool
+    vote_valid: bool
+    rejected_sensors: tuple
+    sensor_fault: bool
+    speed_pct: int
+    voted_temperature_c: float | None
+
+
 class _ActuatorDeviceContext(ModbusDeviceContext):
-    def __init__(self, block, on_command):
-        super().__init__(co=block)
+    def __init__(self, coils, words, on_command):
+        super().__init__(co=coils, hr=words)
         self.on_command = on_command
 
     def setValues(self, fc_as_hex, address, values):
+        if fc_as_hex in (6, 16) and address == 0 and not 0 <= values[0] <= 100:
+            return 3  # Modbus Illegal Data Value; no partial write.
         result = super().setValues(fc_as_hex, address, values)
-        if result is None and fc_as_hex in (5, 15) and address == 0 and len(values) == 1:
-            self.on_command()
+        if result is None and fc_as_hex in (5, 6, 15, 16):
+            area = "coil" if fc_as_hex in (5, 15) else "register"
+            self.on_command(area, address, len(values))
         return result
 
 
@@ -32,78 +42,42 @@ class CoolingActuator:
     def __init__(self, host="127.0.0.1", port=1503, device_id=1):
         self.address = (host, port)
         self.started_at = time.monotonic()
-        self.first_command_at = None
-        self.last_command_at = None
-        # Wire offset 0 maps to internal datastore address 1 in 3.11.1.
-        self.coils = ModbusSequentialDataBlock(1, [False])
-        self.store = _ActuatorDeviceContext(self.coils, self._record_command)
-        self.context = ModbusServerContext(
-            devices={device_id: self.store}, single=False
-        )
+        self.first_command_at = self.last_command_at = None
+        self.last_write_at = {}
+        # Wire address 0 maps to internal address 1 in PyModbus 3.11.1.
+        self.coils = ModbusSequentialDataBlock(1, [False] * 9)
+        self.words = ModbusSequentialDataBlock(1, [0, 0])
+        self.store = _ActuatorDeviceContext(self.coils, self.words, self._record_command)
+        self.context = ModbusServerContext(devices={device_id: self.store}, single=False)
 
-    def _record_command(self):
+    def _record_command(self, area, address, count):
         now = time.monotonic()
+        for offset in range(address, address + count):
+            self.last_write_at[(area, offset)] = now
         self.last_command_at = now
         if self.first_command_at is None:
             self.first_command_at = now
-            print(
-                f"Actuator: first cooling command received "
-                f"after {now - self.started_at:.1f}s",
-                flush=True,
-            )
+            print(f"Actuator: first PLC write after {now - self.started_at:.1f}s", flush=True)
+
+    def pending_writes(self, now, max_age, after):
+        required = [("coil", i) for i in range(9)] + [("register", i) for i in range(2)]
+        return [f"{area} {offset}" for area, offset in required
+                if self.last_write_at.get((area, offset), float("-inf")) < after
+                or now - self.last_write_at.get((area, offset), float("-inf")) > max_age]
+
+    def snapshot(self):
+        bits = [bool(x) for x in self.coils.getValues(1, count=9)]
+        speed, voted = self.words.getValues(1, count=2)
+        return Commands(*bits[:5], tuple(bits[5:8]), bits[8], speed,
+                        voted / 10.0 if bits[4] else None)
 
     @property
     def cooling_active(self):
-        """Latest PLC command; False until the first ON command arrives.
-
-        The last command is retained if the PLC disconnects. A command
-        timeout/fail-safe policy is not implemented in this first version.
-        """
-        return bool(self.coils.getValues(1, count=1)[0])
+        return self.snapshot().cooling_on
 
     async def run(self):
-        """Listen until stopped; call from the simulation's event loop."""
         server = ModbusTcpServer(self.context, address=self.address)
         try:
             await server.serve_forever()
         finally:
             await server.shutdown()
-
-    async def _display_changes(self):
-        previous = None
-        while True:
-            active = self.cooling_active
-            if active != previous:
-                print(f"Cooling command: {'ON' if active else 'OFF'}", flush=True)
-                previous = active
-            await asyncio.sleep(0.1)
-
-    async def preview(self):
-        """Standalone command receiver for checking OpenPLC writes."""
-        display = asyncio.create_task(self._display_changes())
-        try:
-            await self.run()
-        finally:
-            display.cancel()
-            with suppress(asyncio.CancelledError):
-                await display
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=1503)
-    parser.add_argument("--device-id", type=int, default=1)
-    args = parser.parse_args()
-    actuator = CoolingActuator(args.host, args.port, args.device_id)
-    print(f"Cooling actuator endpoint: {args.host}:{args.port}", flush=True)
-    print(f"Device ID {args.device_id}; coil offset 0; write FC 5 or FC 15.", flush=True)
-    print("Command check only: reactor integration comes next. Ctrl+C to stop.", flush=True)
-    try:
-        asyncio.run(actuator.preview())
-    except KeyboardInterrupt:
-        print("Cooling actuator stopped.")
-
-
-if __name__ == "__main__":
-    main()

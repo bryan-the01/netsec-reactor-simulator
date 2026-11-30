@@ -27,7 +27,7 @@ ALARM_COIL = 1
 # SENSOR-COMPROMISE EXPERIMENT
 # ==========================================
 
-SENSOR_ATTACK_ENABLED = True
+SENSOR_ATTACK_ENABLED = False
 COMPROMISED_SENSOR_ID = 3
 FALSE_TEMPERATURE = 100.0  # Celsius; held constant from simulation startup
 
@@ -40,8 +40,7 @@ PLC_STARTUP_MAX_AGE = 2.0   # Each sensor poll and actuator write must be recent
 # THERMAL ENERGY BALANCE (adapted from Daniel)
 # ==========================================
 # Well-mixed coolant model: heat input minus heat carried away by coolant.
-# Stage 1 keeps the existing PLC cooling coil: ON requests full flow.
-# Pump-speed and valve Modbus commands will be integrated separately.
+# Pump enable, speed, and valve position come from the PLC actuator writes.
 INLET_TEMPERATURE_C = 25.0
 HEAT_INPUT_KW = 20.0
 THERMAL_CAPACITY_KJ_PER_K = 100.0
@@ -49,3 +48,10 @@ WATER_DENSITY_KG_PER_L = 1.0
 WATER_SPECIFIC_HEAT_KJ_PER_KG_K = 4.18
 FULL_FLOW_L_MIN = 12.0
 FLOW_RAMP_L_MIN_PER_S = 3.0
+
+DEVICE_HOST = "127.0.0.1"
+SENSOR_PORT = 1502
+ACTUATOR_PORT = 1503
+HEAT_STEP_ENABLED = True
+HEAT_STEP_TIME_S = 30.0
+INCREASED_HEAT_KW = 40.0

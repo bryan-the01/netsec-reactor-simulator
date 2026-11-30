@@ -1,0 +1,101 @@
+{
+  "name": "Cooling_Actuator",
+  "protocol": "modbus-tcp",
+  "modbusTcpConfig": {
+    "transport": "tcp",
+    "host": "127.0.0.1",
+    "port": 1503,
+    "slaveId": 1,
+    "timeout": 1000,
+    "ioGroups": [
+      {
+        "id": "Actuator_Bits",
+        "name": "Actuator_Bits",
+        "functionCode": "15",
+        "cycleTime": 100,
+        "offset": "0",
+        "length": 9,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "Actuator_Bits_0",
+            "name": "Actuator_Bits_0",
+            "type": "BOOL",
+            "iecLocation": "%QX0.0"
+          },
+          {
+            "id": "Actuator_Bits_1",
+            "name": "Actuator_Bits_1",
+            "type": "BOOL",
+            "iecLocation": "%QX0.1"
+          },
+          {
+            "id": "Actuator_Bits_2",
+            "name": "Actuator_Bits_2",
+            "type": "BOOL",
+            "iecLocation": "%QX0.2"
+          },
+          {
+            "id": "Actuator_Bits_3",
+            "name": "Actuator_Bits_3",
+            "type": "BOOL",
+            "iecLocation": "%QX0.3"
+          },
+          {
+            "id": "Actuator_Bits_4",
+            "name": "Actuator_Bits_4",
+            "type": "BOOL",
+            "iecLocation": "%QX0.4"
+          },
+          {
+            "id": "Actuator_Bits_5",
+            "name": "Actuator_Bits_5",
+            "type": "BOOL",
+            "iecLocation": "%QX0.5"
+          },
+          {
+            "id": "Actuator_Bits_6",
+            "name": "Actuator_Bits_6",
+            "type": "BOOL",
+            "iecLocation": "%QX0.6"
+          },
+          {
+            "id": "Actuator_Bits_7",
+            "name": "Actuator_Bits_7",
+            "type": "BOOL",
+            "iecLocation": "%QX0.7"
+          },
+          {
+            "id": "Actuator_Bits_8",
+            "name": "Actuator_Bits_8",
+            "type": "BOOL",
+            "iecLocation": "%QX1.0"
+          }
+        ]
+      },
+      {
+        "id": "Actuator_Words",
+        "name": "Actuator_Words",
+        "functionCode": "16",
+        "cycleTime": 100,
+        "offset": "0",
+        "length": 2,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "Actuator_Words_0",
+            "name": "Actuator_Words_0",
+            "type": "INT",
+            "iecLocation": "%QW0"
+          },
+          {
+            "id": "Actuator_Words_1",
+            "name": "Actuator_Words_1",
+            "type": "INT",
+            "iecLocation": "%QW1"
+          }
+        ]
+      }
+    ]
+  }
+}

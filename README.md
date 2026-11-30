@@ -1,321 +1,177 @@
-# Simplified Reactor-Inspired Thermal Control System
+# Simplified Reactor-Inspired Thermal Control
 
-A simulated Cyber-Physical System (CPS) developed using **Python, OpenPLC Runtime v4, and Modbus TCP**.
+Educational Python/OpenPLC v4 simulation for false-data-injection experiments.
+This branch integrates Daniel's coolant energy balance, variable-speed control,
+sensor voting, and flow monitoring with the original PLC-polls-Python architecture.
+GRFICS is the next integration stage and is not required for this version.
 
-This project models a simplified reactor-inspired thermal regulation system, where a software-based Programmable Logic Controller (PLC) manages cooling based on simulated temperature measurements.
+## Communication
 
-The primary research objective is to investigate **False Data Injection (FDI) attacks**, their effects on industrial control behavior, and potential detection and mitigation techniques.
+Python updates local sensor registers every 0.1 s. **OpenPLC is the Modbus client**:
+it polls five instruments, executes the controller, then writes commands and status
+to Python's actuator server. Python never pushes measurements into OpenPLC.
+All endpoints below bind to `127.0.0.1`.
 
-> **Disclaimer:** This is an educational simulation. It does not model the complete physics, safety systems, or operational characteristics of a real nuclear reactor.
+### Sensor server: TCP 1502
 
-## 1. System Architecture
+Every instrument has **one input register at PDU offset 0**, read with FC04,
+count 1, every 100 ms. Device/unit ID selects the instrument.
 
-The project separates the simulated physical process from the industrial controller.
-
-| Component | Responsibility |
-|---|---|
-| Python (`main.py`) | Simulates heating, cooling, and temperature changes |
-| OpenPLC Runtime v4 | Executes the temperature regulation logic |
-| Modbus TCP | Exchanges temperature measurements and cooling commands |
-| CSV logging | Records simulation data for future analysis |
-
-**Communication sequence:**
-
-1. Python calculates the simulated reactor temperature.
-2. Python transmits the temperature to OpenPLC through Modbus TCP.
-3. OpenPLC evaluates the measurement using hysteresis control logic.
-4. OpenPLC determines whether cooling should be ON or OFF.
-5. Python retrieves the cooling command and updates the reactor temperature.
-6. Simulation measurements are recorded in a CSV file.
-
-The process repeats throughout the simulation.
-
-## 2. Current Functionality
-
-### Thermal Simulation
-
-The initial prototype uses a simplified linear thermal model:
-
-\[
-T_{next} = T_{current} + (H - C \times A)\Delta t
-\]
-
-Where:
-
-- \(T\): Reactor temperature in °C
-- \(H\): Heating rate, currently 2°C/s
-- \(C\): Cooling rate, currently 4°C/s
-- \(A\): Cooling activation state (1 = ON, 0 = OFF)
-- \(\Delta t\): Simulation time step, currently 1 second
-
-The heating and cooling rates are intentionally simplified constants.
-
-### PLC Hysteresis Controller
-
-OpenPLC manages the cooling system using the following Structured Text logic:
-
-```iecst
-IF Temperature >= 80.0 THEN
-    Cooling_ON := TRUE;
-ELSIF Temperature <= 70.0 THEN
-    Cooling_ON := FALSE;
-END_IF;
-
-High_Temp_Alarm := Temperature >= 90.0;
-```
-
-The controller follows three operating conditions:
-
-- At or above 80°C: cooling activates.
-- At or below 70°C: cooling deactivates.
-- Between 70°C and 80°C: cooling retains its previous state.
-
-This hysteresis behavior prevents unnecessary switching around a single threshold.
-
-The high-temperature alarm activates at 90°C.
-
-These thresholds are demonstration values, not real nuclear-reactor operating or safety limits.
-
-## 3. Project Structure
-
-```text
-CPS Project/
-├── OpenPLC/
-│   ├── devices/
-│   │   ├── configuration.json
-│   │   ├── pin-mapping.json
-│   │   └── servers/
-│   │       └── Reactor_Modbus_Server.json
-│   ├── pous/
-│   │   └── programs/
-│   │       └── main.st
-│   └── project.json
-├── python/
-│   ├── main.py
-│   ├── main original.py
-│   └── test_modbus.py
-├── results/
-│   └── baseline.csv
-├── .gitignore
-└── README.md
-```
-
-**File descriptions:**
-
-- `python/main.py`: Main closed-loop thermal simulation.
-- `python/main original.py`: Original simulation retained for reference.
-- `python/test_modbus.py`: Tests communication between Python and OpenPLC.
-- `OpenPLC/`: OpenPLC Editor project files, including the controller program and device configuration.
-- `results/baseline.csv`: Recorded normal-operation simulation data.
-
-Generated OpenPLC build files are excluded from version control.
-
-## 4. Requirements
-
-The project was initially developed and tested on Windows 11.
-
-Required software:
-
-- Python 3
-- OpenPLC Editor v4
-- OpenPLC Runtime v4 (Community Edition)
-- PyModbus
-- Git (optional, for collaboration)
-
-Official resources:
-
-- [Python](https://www.python.org/downloads/)
-- [OpenPLC](https://autonomylogic.com/products/openplc)
-- [OpenPLC Runtime](https://autonomylogic.com/products/runtime)
-- [PyModbus](https://pymodbus.readthedocs.io/)
-- [Git](https://git-scm.com/)
-
-Install the Python dependency:
-
-```powershell
-python -m pip install "pymodbus==3.16.1"
-```
-
-Version 3.16.1 is the PyModbus version used in the initial working environment.
-
-## 5. OpenPLC Configuration
-
-### Step 1: Open the PLC project
-
-1. Install OpenPLC Editor v4.
-2. Open the included `OpenPLC` project directory.
-3. Verify the Structured Text program in `Programs → main`.
-
-### Step 2: Start OpenPLC Runtime
-
-1. Install and launch OpenPLC Runtime v4.
-2. Keep the Runtime terminal running.
-3. Confirm the management server is accessible at:
-
-```text
-https://127.0.0.1:8443
-```
-
-### Step 3: Connect the Editor
-
-In OpenPLC Editor, navigate to:
-
-`Device → Configuration`
-
-Configure:
-
-```text
-Device: OpenPLC Runtime v4
-IP Address: 127.0.0.1
-```
-
-Click **Connect** and authenticate if prompted.
-
-### Step 4: Verify Modbus TCP
-
-Open the included `Reactor_Modbus_Server` configuration.
-
-Required settings:
-
-| Setting | Value |
-|---|---|
-| Enabled | ON |
-| Transport | Modbus TCP |
-| Port | 502 |
-| Slave ID | 1 |
-| Buffer Mapping | Project defaults |
-
-Keep communication local to the simulation environment wherever possible. Do not expose an unauthenticated Modbus server directly to untrusted networks.
-
-### Step 5: Deploy the controller
-
-In OpenPLC Editor:
-
-1. Save the project.
-2. Select **Build and upload**.
-3. If prompted, select **Stop PLC and Continue**.
-4. Confirm compilation and deployment succeeded.
-5. Verify that the PLC status is `RUNNING`.
-
-## 6. Modbus Memory Mapping
-
-The current system uses the following memory addresses:
-
-| Variable | PLC Location | Modbus Address | Data Type |
+| Unit ID | Measurement | Scaling | PLC location |
 |---|---|---|---|
-| `Temperature_x10` | `%MW0` | Holding Register 1024 | INT |
-| `Cooling_ON` | `%QX0.0` | Coil 0 | BOOL |
-| `High_Temp_Alarm` | `%QX0.1` | Coil 1 | BOOL |
+| 1 | Temperature sensor 1 | Celsius x10 | `%IW0` |
+| 2 | Temperature sensor 2 | Celsius x10 | `%IW1` |
+| 3 | Temperature sensor 3 | Celsius x10 | `%IW2` |
+| 4 | Coolant flow | L/min x10 | `%IW3` |
+| 5 | Coolant inlet temperature | Celsius x10 | `%IW4` |
 
-Python transmits temperature using a scaled integer representation.
+The three temperature instruments measure the same physical reactor. The built-in
+attack overrides only the selected sensor's reported value, not reactor temperature.
 
-For example:
+### Actuator/status server: TCP 1503, unit 1
 
-```text
-Actual Temperature: 75.5°C
-Transmitted Value: 755
-PLC Conversion: 755 / 10 = 75.5°C
-```
+Write coils 0..8 in one FC15 group, offset 0, count 9, every 100 ms:
 
-This approach uses a single 16-bit Modbus register and preserves one decimal place.
+| Coil | Meaning | PLC location |
+|---|---|---|
+| 0 | Cooling enable | `%QX0.0` |
+| 1 | High-temperature alarm | `%QX0.1` |
+| 2 | Cooling valve open | `%QX0.2` |
+| 3 | Low-flow alarm | `%QX0.3` |
+| 4 | Temperature vote valid | `%QX0.4` |
+| 5 | Sensor 1 rejected | `%QX0.5` |
+| 6 | Sensor 2 rejected | `%QX0.6` |
+| 7 | Sensor 3 rejected | `%QX0.7` |
+| 8 | Sensor fault alarm | `%QX1.0` |
 
-The listed Modbus addresses depend on the included OpenPLC server buffer mapping.
+Write holding registers 0..1 in one FC16 group, offset 0, count 2, every 100 ms:
 
-## 7. Running the Simulation
+| Holding register | Meaning | PLC location |
+|---|---|---|
+| 0 | Pump speed, integer 0..100% | `%QW0` |
+| 1 | Voted temperature x10 (interpret only if coil 4 is true) | `%QW1` |
 
-First, launch OpenPLC Runtime and verify the PLC is running with Modbus TCP enabled.
+The server also accepts FC05/FC06 writes to individual mapped points. Pump values
+outside 0..100 are rejected. Alarm and voting bits are PLC-written telemetry, not
+decisions made by Python. Coil and register groups are separate Modbus requests,
+so the command/status mirror is not an atomic PLC-scan snapshot.
 
-Optionally, verify port connectivity using PowerShell:
+## Deploying this version
+
+1. Stop the running Python simulation. Close the OpenPLC project in the Editor
+   before updating files, so unsaved Editor state cannot overwrite the new files.
+2. Update your local `integration` checkout:
+
+   ```powershell
+   git switch integration
+   git pull --ff-only origin integration
+   python -m pip install -r .\python\requirements.txt
+   ```
+
+   If Git reports local modifications, preserve them before pulling. You can
+   inspect them with `git diff`; do not discard them blindly.
+3. Open this checkout's **OpenPLC** directory in OpenPLC Editor v4.
+4. Under **Remote Devices**, verify the six saved devices loaded from
+   `OpenPLC/devices/remote/`: three temperature instruments, flow, inlet, and actuator.
+   Confirm the PLC locations match the tables above. Remove duplicate old devices
+   only in this integration project if you previously copied settings into it.
+   If your Editor version does not load them, create the six devices using the
+   tables (TCP, timeout 1000 ms, cycle 100 ms, keep-last-value).
+5. Connect to your runtime, then **Build and upload** this project's new `main`
+   program and device configuration. Confirm the PLC is RUNNING.
+   The earlier hysteresis program is not compatible with the expanded commands.
+6. Run an honest baseline:
+
+   ```powershell
+   python .\python\main.py --no-sensor-attack --duration 120
+   ```
+
+7. In a second terminal, optionally launch the read-only HMI:
+
+   ```powershell
+   python .\python\hmi.py
+   ```
+
+   It reads the Python sensor endpoints and PLC-written actuator/status mirror.
+   It does not read the PLC's internal input image or make control decisions.
+8. Repeat with sensor 3 stuck at 100 C:
+
+   ```powershell
+   python .\python\main.py --sensor-attack --duration 120
+   ```
+
+   Sensors 1 and 2 should agree; the PLC should reject sensor 3, flag a sensor
+   fault, and control using the agreeing pair while it remains outside tolerance.
+   If the true temperature approaches 100 C within tolerance, the stuck reading
+   is no longer distinguishable by agreement alone.
+
+## Process and control
+
+The well-mixed coolant model uses `heat_removed = mass_flow * specific_heat *
+(temperature - inlet_temperature)`, then divides net heat input by thermal
+capacity to calculate temperature change. Cooling enable, speed, and valve state
+set target flow, which ramps by at most 3 L/min each second. Flow also ramps down
+when cooling is disabled or the valve closes. This is a lumped thermal model,
+not nuclear kinetics or a full reactor safety model.
+
+Defaults in `python/config.py`:
+
+- Initial temperature 60 C; inlet 25 C; thermal capacity 100 kJ/K.
+- Heat input 20 kW, stepping to 40 kW at simulated t=30 s.
+  Set `HEAT_STEP_ENABLED = False` for constant heat input.
+- Full flow 12 L/min; one-second physics step; 60 steps by default.
+- Honest sensors by default. Attack flags override the configuration per run.
+
+The PLC accepts either all three mutually agreeing temperatures or one unique
+agreeing pair, using a 5 C tolerance. An ambiguous chain of agreement is treated
+as no consensus. The accepted readings are averaged. Pump command rises linearly
+from 0% at 60 C to 100% at 85 C. A valid vote >=90 C sets the high-temperature
+alarm. No consensus sets maximum cooling and a sensor fault; the temperature
+assessment is unavailable. The low-flow alarm uses a 3-second TON when measured
+flow stays below half the commanded flow. That timer runs on PLC wall time.
+
+`Sensor_Tolerance_C` and `Design_Flow_L_Min` are PLC constants in `main.st`.
+If full-flow configuration changes, update the PLC's design-flow constant too.
+
+## Startup, logs, and limitations
+
+Simulated time stays at zero until all five devices have recent FC04 polls and
+all nine coils/two command registers have recent writes after the initial polls.
+Missing channels are listed in the startup message. OpenPLC may need time to
+retry connections if it started before Python. The default startup timeout is 60 s.
+
+This observes valid operations, not authenticated PLC identity. A monitoring client
+can also create sensor reads. It is a startup check, not a runtime watchdog:
+commands and PLC input images retain their last values when disconnected.
+An HMI read success does not prove that the PLC is still updating commands.
+
+Each run writes a distinct timestamped CSV under `python/results/`. Rows contain
+pre-update temperature, exposed sensor values, received PLC status, applied pump
+and valve commands, heat input/removal, and post-update flow/temperature.
+These exposed sensor values are not proof of what the PLC consumed in that scan.
+An invalid voted temperature is blank in CSV; high-alarm false during an invalid
+vote must be interpreted alongside `Vote_Valid`, not as a valid low-temperature result.
+
+`python/attacker.py`, `python/plc_module.py`, and `python/old/` are retained legacy
+client-to-PLC examples and are not used by this launcher. Use `--sensor-attack`
+for this version's controlled experiment. `python/test_modbus.py` now performs
+read-only device monitoring and never writes temperature into the PLC.
+
+## Validation
+
+Requires Python 3.11+ and PyModbus **3.11.1** (pinned for datastore/address behavior).
+
+From the `python` directory:
 
 ```powershell
-Test-NetConnection 127.0.0.1 -Port 502
+python -m unittest tests.test_contracts tests.test_devices.PhysicsAndLogTests tests.test_loop -v
+python -m unittest tests.test_devices.DeviceTests -v
 ```
 
-The expected result is:
-
-```text
-TcpTestSucceeded : True
-```
-
-From the repository's root directory, run the communication test:
-
-```powershell
-python .\python\test_modbus.py
-```
-
-Expected output:
-
-```text
-Temperature sent: 85.0°C
-Cooling ON: True
-High Temp Alarm: False
-```
-
-Then run the complete simulation:
-
-```powershell
-python .\python\main.py
-```
-
-The simulation runs for 60 steps and should demonstrate the reactor heating until cooling activates at 80°C, then cooling toward 70°C before the controller turns cooling off.
-
-OpenPLC Runtime must remain running during the simulation. OpenPLC Editor can be closed after successful deployment.
-
-## 8. Baseline CSV Logging
-
-The simulation records its measurements in:
-
-```text
-results/baseline.csv
-```
-
-The dataset contains:
-
-| Column | Description |
-|---|---|
-| Time | Elapsed simulation time |
-| Actual_Temperature | Temperature before the physics update |
-| Reported_Temperature | Measurement transmitted to OpenPLC |
-| Cooling_ON | Cooling command returned by the PLC |
-| High_Temp_Alarm | Alarm state returned by the PLC |
-| Next_Temperature | Temperature following the physics update |
-
-During normal operation, actual and reported temperatures should match to the resolution of the transmitted measurement.
-
-These measurements will serve as a baseline for future FDI experiments.
-
-The current implementation overwrites the baseline CSV when the simulation is rerun, so preserve any datasets needed for analysis.
-
-## 9. Current Project Status
-
-**Completed:**
-
-- Python thermal simulation
-- OpenPLC Structured Text hysteresis controller
-- High-temperature alarm
-- Modbus TCP communication
-- Python/OpenPLC closed-loop integration
-- Baseline CSV logging
-
-**Planned Development:**
-
-- Controlled false data injection experiments
-- Detection of abnormal or inconsistent sensor readings
-- Mitigation and recovery mechanisms
-- HMI/SCADA visualization
-- Additional sensors and simulated physical components
-- Enhanced thermal modeling using reactor power, fission rate, and thermal properties
-
-## 10. Research Objective
-
-The project investigates how falsified sensor measurements can influence the behavior of a cyber-physical control system.
-
-Future experiments will distinguish between:
-
-- **Actual temperature:** The true state calculated by the Python simulation.
-- **Reported temperature:** The measurement received by OpenPLC.
-- **Controller response:** The cooling command issued by the PLC.
-
-By comparing normal and compromised operation, the project aims to evaluate the impact of false data injection and explore potential methods of detection, mitigation, and recovery.
-
-All experiments are intended for an isolated, simulated educational environment.
+The first command checks datastore contracts, saved mappings, physics, logging,
+and launcher behavior without network sockets. The second exercises real local
+TCP clients/servers. Neither substitutes for building and testing the PLC program
+in OpenPLC Editor. Local implementation verification passed the eight non-socket
+checks; the execution environment blocked TCP tests and the installed Editor CLI,
+so PLC compilation, timer behavior, and live controller operation require validation
+on the development machine.

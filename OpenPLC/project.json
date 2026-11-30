@@ -1,6 +1,6 @@
 {
   "meta": {
-    "name": "Ne",
+    "name": "Integrated Reactor Control",
     "type": "plc-project"
   },
   "data": {
@@ -31,8 +31,13 @@
     "debugVariables": {
       "pous": {
         "main": [
-          "Temperature",
-          "Temperature_x10"
+          "Sensor_1_Temperature",
+          "Sensor_2_Temperature",
+          "Sensor_3_Temperature",
+          "Voted_Temperature",
+          "Pump_Speed_Percent",
+          "Coolant_Flow",
+          "Sensor_Vote_Valid"
         ]
       }
     }
