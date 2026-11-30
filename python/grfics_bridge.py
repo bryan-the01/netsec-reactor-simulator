@@ -75,4 +75,3 @@ class GRFICSVisualizerBridge:
     def close(self):
         self.cooling_client.close()
         self.purge_client.close()
-

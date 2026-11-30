@@ -150,7 +150,7 @@ def main():
     parser.add_argument(
         "--compare",
         action="store_true",
-        help="run fixed 25% and 75% pump-speed cases without OpenPLC",
+        help="run fixed 25%% and 75%% pump-speed cases without OpenPLC",
     )
     parser.add_argument(
         "--sensor-attack",
@@ -190,4 +190,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

@@ -29,10 +29,11 @@ temperature while the plant's actual state continues independently. The
 experiment is enabled by default on live runs; use the no-attack option for a
 normal run.
 
-OpenPLC accepts a sensor vote when at least two readings agree within 5 C and
-rejects an outlier. If there is no majority, the voted temperature is marked
-unavailable and the PLC requests 100% pump speed as a cooling fallback. With a
-valid vote, pump speed ramps from 0% at 60 C to 100% at 85 C. The high
+OpenPLC accepts a sensor vote when all three readings agree pairwise within 5 C,
+or when exactly one sensor pair agrees and the third sensor is a clear outlier.
+Overlapping pairs without unanimous agreement are ambiguous, so the vote is
+marked unavailable and the PLC requests 100% pump speed as a cooling fallback.
+With a valid vote, pump speed ramps from 0% at 60 C to 100% at 85 C. The high
 temperature alarm activates at 90 C. The low-flow alarm activates when actual
 flow stays below half the requested design flow for three seconds.
 
@@ -75,7 +76,7 @@ python .\python\hmi.py
 
 ## GRFICSv3 visualization
 
-The root Docker Compose file starts the GRFICSv3 services from their tagged
+The root Docker Compose file starts the GRFICSv3 services from their published
 images. The compose overlay adds the reactor simulator and a local Modbus proxy.
 Start OpenPLC Runtime on the host first, then from the repository root run:
 
@@ -88,7 +89,10 @@ The overlay expects the GRFICS network named grficsv3_b-ics-net and the current
 Feed 2 and Purge Modbus endpoints at 192.168.95.11 and 192.168.95.12. It sends
 calculated coolant flow as a percentage of the 12 L/min design flow. It sends
 the existing temperature-to-purge visualization mapping separately. That
-mapping is for the display and is not a calculated pressure signal.
+mapping is for the display and is not a calculated pressure signal. The reactor
+container retries up to ten times while OpenPLC and the GRFICS endpoints start.
+The macvlan networks and VLAN parent interfaces in the base GRFICS Compose file
+require a Linux Docker host configured for those interfaces.
 
 ## Project files
 

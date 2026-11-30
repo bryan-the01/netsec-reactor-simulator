@@ -9,10 +9,11 @@ be calculated independently.
 At the start of each interval, Python sends three temperatures, the current
 flow, and the inlet temperature to OpenPLC over Modbus TCP. The measurements
 are scaled by ten so one register represents a value to one decimal place.
-OpenPLC checks whether at least two temperature sensors agree within 5 C. When
-two agree, it uses their average and marks the other sensor rejected. If all
-three agree, it averages all three. If there is no majority, it marks the
-temperature unavailable and requests 100% pump speed as the cooling fallback.
+OpenPLC checks whether temperature sensors agree within 5 C. When exactly one
+pair agrees, it uses their average and marks the other sensor rejected. If all
+three agree pairwise, it averages all three. Overlapping pairs without unanimous
+agreement are ambiguous, so the PLC marks the temperature unavailable and
+requests 100% pump speed as the cooling fallback.
 
 When a valid temperature is available, the PLC requests 0% pump speed at or
 below 60 C, 100% at or above 85 C, and a linear value between those points.
@@ -74,4 +75,3 @@ It assumes constant water density and heat capacity, a fixed inlet temperature,
 a 100 kJ/K effective thermal capacity, and a pump-speed-to-flow relationship
 that is linear up to 12 L/min. It does not model fission dynamics, boiling,
 pipe pressure, heat-exchanger behavior, or plant-specific safety limits.
-

@@ -63,6 +63,17 @@ class PLCModule:
         )
         self._checked(response, "sensor write")
 
+    def write_sensor_temperature(self, sensor_id, temperature_x10):
+        """Write one reported sensor value without replacing its peers."""
+        if sensor_id not in (1, 2, 3):
+            raise ValueError("sensor_id must be 1, 2, or 3")
+        response = self.client.write_register(
+            address=config.TEMPERATURE_REGISTER_START + sensor_id - 1,
+            value=temperature_x10,
+            device_id=self.device_id,
+        )
+        self._checked(response, "single-sensor write")
+
     def read_outputs(self):
         words = self._checked(
             self.client.read_holding_registers(
@@ -117,4 +128,3 @@ class PLCModule:
 
     def close(self):
         self.client.close()
-

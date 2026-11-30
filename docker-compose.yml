@@ -1,7 +1,7 @@
 name: grficsv3
 
-# NOTE networks had to be prepended with letters to ensure 
-# proper alphabetical order 
+# NOTE networks had to be prepended with letters to ensure
+# proper alphabetical order
 
 services:
   simulation:
@@ -296,4 +296,3 @@ volumes:
     name: wazuh_manager_data
   wazuh_indexer_data:
     name: wazuh_indexer_data
-

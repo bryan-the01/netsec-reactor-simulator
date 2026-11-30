@@ -9,6 +9,7 @@ services:
   reactor-sim:
     image: python:3.11-slim
     container_name: reactor-sim
+    restart: "on-failure:10"
     working_dir: /app
     volumes:
       - ./python:/app

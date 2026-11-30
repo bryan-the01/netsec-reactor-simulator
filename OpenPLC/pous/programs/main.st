@@ -15,6 +15,9 @@ PROGRAM main
     Voted_Temperature : REAL := 70.0;
     Sensor_Tolerance_C : REAL := 5.0;
     Design_Flow_L_Min : REAL := 12.0;
+    Sensor_1_2_Agree : BOOL := FALSE;
+    Sensor_1_3_Agree : BOOL := FALSE;
+    Sensor_2_3_Agree : BOOL := FALSE;
     Flow_Delay : TON;
 
     Cooling_ON : BOOL AT %QX0.0 := FALSE;
@@ -38,22 +41,26 @@ Sensor_Vote_Valid := FALSE;
 Sensor_1_Rejected := FALSE;
 Sensor_2_Rejected := FALSE;
 Sensor_3_Rejected := FALSE;
+Sensor_1_2_Agree := ABS(Sensor_1_Temperature - Sensor_2_Temperature)
+                    <= Sensor_Tolerance_C;
+Sensor_1_3_Agree := ABS(Sensor_1_Temperature - Sensor_3_Temperature)
+                    <= Sensor_Tolerance_C;
+Sensor_2_3_Agree := ABS(Sensor_2_Temperature - Sensor_3_Temperature)
+                    <= Sensor_Tolerance_C;
 
-IF (ABS(Sensor_1_Temperature - Sensor_2_Temperature) <= Sensor_Tolerance_C)
-   AND (ABS(Sensor_1_Temperature - Sensor_3_Temperature) <= Sensor_Tolerance_C)
-   AND (ABS(Sensor_2_Temperature - Sensor_3_Temperature) <= Sensor_Tolerance_C) THEN
+IF Sensor_1_2_Agree AND Sensor_1_3_Agree AND Sensor_2_3_Agree THEN
     Voted_Temperature := (Sensor_1_Temperature + Sensor_2_Temperature
                           + Sensor_3_Temperature) / 3.0;
     Sensor_Vote_Valid := TRUE;
-ELSIF ABS(Sensor_1_Temperature - Sensor_2_Temperature) <= Sensor_Tolerance_C THEN
+ELSIF Sensor_1_2_Agree AND NOT Sensor_1_3_Agree AND NOT Sensor_2_3_Agree THEN
     Voted_Temperature := (Sensor_1_Temperature + Sensor_2_Temperature) / 2.0;
     Sensor_3_Rejected := TRUE;
     Sensor_Vote_Valid := TRUE;
-ELSIF ABS(Sensor_1_Temperature - Sensor_3_Temperature) <= Sensor_Tolerance_C THEN
+ELSIF Sensor_1_3_Agree AND NOT Sensor_1_2_Agree AND NOT Sensor_2_3_Agree THEN
     Voted_Temperature := (Sensor_1_Temperature + Sensor_3_Temperature) / 2.0;
     Sensor_2_Rejected := TRUE;
     Sensor_Vote_Valid := TRUE;
-ELSIF ABS(Sensor_2_Temperature - Sensor_3_Temperature) <= Sensor_Tolerance_C THEN
+ELSIF Sensor_2_3_Agree AND NOT Sensor_1_2_Agree AND NOT Sensor_1_3_Agree THEN
     Voted_Temperature := (Sensor_2_Temperature + Sensor_3_Temperature) / 2.0;
     Sensor_1_Rejected := TRUE;
     Sensor_Vote_Valid := TRUE;

@@ -86,4 +86,3 @@ class RunLog:
 
     def __exit__(self, *exc):
         self.file.close()
-

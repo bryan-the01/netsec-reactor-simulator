@@ -44,4 +44,3 @@ class SensorBank:
             flow_x10=round(self.plant.flow_l_min * 10),
             inlet_x10=round(self.plant.inlet_temperature * 10),
         )
-

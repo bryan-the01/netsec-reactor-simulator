@@ -48,4 +48,3 @@ class Reactor:
         self.temperature += (
             net_heat_kw * delta_time / config.THERMAL_CAPACITY_KJ_PER_K
         )
-
