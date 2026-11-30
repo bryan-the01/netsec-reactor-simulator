@@ -1,6 +1,4 @@
-# One-Click Demo Launcher Implementation Plan
-
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+# One-Click Reactor Demo Launcher Implementation Plan
 
 **Goal:** Add tested Windows start/stop launchers and README instructions for the complete reactor demo.
 
@@ -8,7 +6,7 @@
 
 **Tech Stack:** Windows CMD, Windows PowerShell 5.1+, Docker Compose, Python unittest
 
-**Spec:** `docs/superpowers/specs/2026-11-30-one-click-demo-launcher-design.md`
+**Design:** `docs/reactor-demo/one-click-launcher-design.md`
 
 ## Global Constraints
 

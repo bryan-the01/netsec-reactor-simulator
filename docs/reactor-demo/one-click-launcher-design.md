@@ -1,4 +1,4 @@
-# One-Click Demo Launcher Design
+# One-Click Reactor Demo Launcher Design
 
 ## Intent
 
