@@ -7,7 +7,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$coreServices = @("simulation", "plc", "hmi", "router")
+$coreServices = @("plc", "hmi", "router")
 $demoContainer = "reactor-sim-demo"
 $composeStopArguments = @("compose", "stop") + $coreServices
 
@@ -69,7 +69,7 @@ try {
         Write-Host "The reactor bridge is not running."
     }
 
-    Write-Host "Stopping the GRFICS simulation, PLC, HMI, and router..."
+    Write-Host "Stopping the PLC, Scada-LTS HMI, and router..."
     Invoke-Docker -Arguments $composeStopArguments
     Write-Host "Reactor demo stopped. Volumes are preserved."
     exit 0

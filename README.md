@@ -45,13 +45,11 @@ After installing Docker Desktop, the normal startup procedure is:
 
 1. Double-click **Start Reactor Demo.cmd** in the repository folder.
 2. Leave the command window open while it starts Docker Desktop (if needed),
-   the GRFICS simulation, OpenPLC, Scada-LTS, the router, and the reactor
-   bridge.
+   OpenPLC, Scada-LTS HMI, the router, and the reactor bridge.
 3. Wait for the `Reactor demo is ready` message. The launcher then opens:
 
 | Page | Address | Sign-in |
 |---|---|---|
-| GRFICS 3D visualization | http://127.0.0.1/ | None |
 | Scada-LTS HMI | http://127.0.0.1:6081/views.shtm#/ | `admin` / `admin` |
 | OpenPLC management | http://localhost:8082/ | `openplc` / `openplc` |
 
@@ -67,13 +65,14 @@ processes already listen on port 8080 on this laptop. The OpenPLC container
 still uses its normal internal port 8080.
 
 When the demonstration is finished, double-click **Stop Reactor Demo.cmd**.
-It stops the reactor bridge and the four core containers without deleting the
+It stops the reactor bridge and the three core containers without deleting the
 saved OpenPLC or Scada-LTS volumes. Do not use `docker compose down -v` unless
 you intentionally want to delete that saved configuration.
 
-The launcher starts only the core demonstration. Optional EWS, Kali, Caldera,
-Wazuh, and Zeek services are not started. The reactor bridge runs for one week
-by default, or until the stop launcher is used.
+The launcher starts only the core Scada-LTS demonstration (`plc`, `hmi`,
+`router`, and `reactor-sim-demo`). Optional GRFICS 3D `simulation`, EWS, Kali,
+Caldera, Wazuh, and Zeek services are not started. The reactor bridge runs for
+one week by default, or until the stop launcher is used.
 
 ### Startup checks and manual fallback
 
@@ -89,8 +88,8 @@ from the repository root:
 
 ~~~powershell
 docker compose -f docker-compose.grfics.yml build reactor-sim
-docker compose up -d simulation plc hmi router
-docker compose -f docker-compose.grfics.yml run -d --rm --no-deps --name reactor-sim-demo -e PLC_IP=192.168.95.2 -e PLC_PORT=502 -e PLC_HOLDING_REGISTER_BASE=1024 -e GRFICS_ENABLED=true -e GRFICS_SIM_IP=192.168.95.11 -e GRFICS_PURGE_IP=192.168.95.12 reactor-sim python main.py --duration 604800
+docker compose up -d plc hmi router
+docker compose -f docker-compose.grfics.yml run -d --rm --no-deps --name reactor-sim-demo -e PLC_IP=192.168.95.2 -e PLC_PORT=502 -e PLC_HOLDING_REGISTER_BASE=1024 -e GRFICS_ENABLED=false reactor-sim python main.py --duration 604800
 ~~~
 
 If startup fails, read the final message in the command window. Useful checks

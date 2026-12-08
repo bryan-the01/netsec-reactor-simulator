@@ -27,17 +27,19 @@ class DemoLauncherTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         output = result.stdout + result.stderr
         self.assertIn(
-            "docker compose up -d simulation plc hmi router", output
+            "docker compose up -d plc hmi router", output
         )
+        self.assertNotIn("simulation", output)
         self.assertIn("netsec-reactor-sim:local", output)
         self.assertIn(
             "docker compose -f docker-compose.grfics.yml build reactor-sim",
             output,
         )
         self.assertIn("reactor-sim-demo", output)
+        self.assertIn("GRFICS_ENABLED=false", output)
         self.assertIn("--duration 604800", output)
         self.assertNotIn("pip install", output)
-        self.assertIn("http://127.0.0.1/", output)
+        self.assertNotIn("http://127.0.0.1/", output)
         self.assertIn("http://127.0.0.1:6081/views.shtm#/", output)
         self.assertIn("http://localhost:8082/", output)
 
@@ -48,8 +50,9 @@ class DemoLauncherTests(unittest.TestCase):
         output = result.stdout + result.stderr
         self.assertIn("docker stop reactor-sim-demo", output)
         self.assertIn(
-            "docker compose stop simulation plc hmi router", output
+            "docker compose stop plc hmi router", output
         )
+        self.assertNotIn("simulation", output)
         self.assertIn("Volumes are preserved", output)
 
     def test_start_script_handles_demo_container_not_existing_yet(self):

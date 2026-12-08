@@ -10,12 +10,11 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$coreServices = @("simulation", "plc", "hmi", "router")
-$coreContainers = @("simulation", "plc", "HMI", "router")
+$coreServices = @("plc", "hmi", "router")
+$coreContainers = @("plc", "HMI", "router")
 $demoContainer = "reactor-sim-demo"
 $reactorImage = "netsec-reactor-sim:local"
 $pages = @(
-    "http://127.0.0.1/",
     "http://127.0.0.1:6081/views.shtm#/",
     "http://localhost:8082/"
 )
@@ -30,9 +29,7 @@ $reactorArguments = @(
     "-e", "PLC_IP=192.168.95.2",
     "-e", "PLC_PORT=502",
     "-e", "PLC_HOLDING_REGISTER_BASE=1024",
-    "-e", "GRFICS_ENABLED=true",
-    "-e", "GRFICS_SIM_IP=192.168.95.11",
-    "-e", "GRFICS_PURGE_IP=192.168.95.12",
+    "-e", "GRFICS_ENABLED=false",
     "reactor-sim", "python", "main.py", "--duration", "$SimulationDurationSeconds"
 )
 
@@ -281,7 +278,7 @@ try {
         Write-Host "Building the local reactor image (first launch may need internet access)..."
         Invoke-Docker -Arguments $composeBuildArguments
     }
-    Write-Host "Starting the GRFICS simulation, PLC, HMI, and router..."
+    Write-Host "Starting the PLC, Scada-LTS HMI, and router..."
     Invoke-Docker -Arguments $composeUpArguments
     Wait-ForHealthyContainers -ContainerNames $coreContainers
 
@@ -305,9 +302,8 @@ try {
 
     Write-Host ""
     Write-Host "Reactor demo is ready."
-    Write-Host "GRFICS 3D: $($pages[0])"
-    Write-Host "Scada-LTS: $($pages[1])"
-    Write-Host "OpenPLC: $($pages[2])"
+    Write-Host "Scada-LTS: $($pages[0])"
+    Write-Host "OpenPLC: $($pages[1])"
     exit 0
 }
 catch {

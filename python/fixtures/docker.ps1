@@ -80,7 +80,6 @@ if ($commandName -eq "ps") {
             Write-Output "reactor-sim-demo"
         }
     }
-    if ($argumentText.Contains("simulation")) { Write-Output "simulation" }
     if ($argumentText.Contains("plc")) { Write-Output "plc" }
     if ($argumentText.ToLowerInvariant().Contains("hmi")) { Write-Output "HMI" }
     if ($argumentText.Contains("router")) { Write-Output "router" }
