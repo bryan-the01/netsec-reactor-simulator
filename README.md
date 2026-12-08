@@ -46,13 +46,14 @@ After installing Docker Desktop, the normal startup procedure is:
 1. Double-click **Start Reactor Demo.cmd** in the repository folder.
 2. Leave the command window open while it starts Docker Desktop (if needed),
    OpenPLC, Scada-LTS HMI, the router, provisions OpenPLC with
-   `OpenPLC/pous/programs/main.st` and `OpenPLC/mbconfig-grfics-reactor.cfg`
-   when needed, and starts the reactor bridge.
+   `OpenPLC/pous/programs/main.st` and `OpenPLC/mbconfig-grfics-reactor.cfg`,
+   provisions the Scada-LTS `Reactor Control` view (`GV_REACTOR_DEMO`) when
+   needed, and starts the reactor bridge.
 3. Wait for the `Reactor demo is ready` message. The launcher then opens:
 
 | Page | Address | Sign-in |
 |---|---|---|
-| Scada-LTS HMI | http://127.0.0.1:6081/views.shtm#/ | `admin` / `admin` |
+| Scada-LTS HMI (`Reactor Control`) | http://127.0.0.1:6081/views.shtm?viewXid=GV_REACTOR_DEMO | `admin` / `admin` |
 | OpenPLC management | http://localhost:8082/ | `openplc` / `openplc` |
 
 On the first launch, Docker builds the local `netsec-reactor-sim:local`
@@ -198,6 +199,7 @@ offsets and scaling. The Run point remains coil 40.
 | OpenPLC/pous/programs/main.st | Sensor voting, pump control, alarms, and GRFICS display outputs |
 | OpenPLC/mbconfig-grfics-reactor.cfg | GRFICS PLC master-disable configuration |
 | scripts/provision_openplc.py | Idempotent OpenPLC program and Modbus provisioning |
+| scripts/provision_scadalts.py | Idempotent Scada-LTS reactor points and `Reactor Control` view |
 | docker-compose.grfics.yml | Reactor-simulator overlay for the GRFICS network |
 | python/Dockerfile | Local reactor image with pinned Python dependencies |
 | Start Reactor Demo.cmd | One-click Windows startup |

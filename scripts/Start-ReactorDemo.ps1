@@ -3,7 +3,8 @@ param(
     [switch]$DryRun,
     [switch]$SkipOpen,
     [ValidateRange(60, 31536000)]
-    [int]$SimulationDurationSeconds = 604800
+    [int]$SimulationDurationSeconds = 604800,
+    [string]$ScadaLtsUrl = "http://127.0.0.1:6081"
 )
 
 Set-StrictMode -Version Latest
@@ -15,10 +16,12 @@ $coreContainers = @("plc", "HMI", "router")
 $demoContainer = "reactor-sim-demo"
 $reactorImage = "netsec-reactor-sim:local"
 $openPlcProvisionScript = Join-Path $PSScriptRoot "provision_openplc.py"
+$scadaLtsProvisionScript = Join-Path $PSScriptRoot "provision_scadalts.py"
 $openPlcProgramSource = Join-Path $repositoryRoot "OpenPLC\pous\programs\main.st"
 $openPlcMbconfigSource = Join-Path $repositoryRoot "OpenPLC\mbconfig-grfics-reactor.cfg"
+$normalizedScadaLtsUrl = $ScadaLtsUrl.TrimEnd("/")
 $pages = @(
-    "http://127.0.0.1:6081/views.shtm#/",
+    "$normalizedScadaLtsUrl/views.shtm?viewXid=GV_REACTOR_DEMO",
     "http://localhost:8082/"
 )
 
@@ -284,6 +287,30 @@ function Sync-OpenPlcProgram {
     }
 }
 
+function Sync-ScadaLtsView {
+    if (-not (Test-Path -LiteralPath $scadaLtsProvisionScript)) {
+        throw "Required Scada-LTS provisioning script is missing: $scadaLtsProvisionScript"
+    }
+
+    Write-Host "Verifying Scada-LTS Reactor Control view..."
+    $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
+    if ($pythonCommand) {
+        & $pythonCommand.Source $scadaLtsProvisionScript --url $normalizedScadaLtsUrl
+    }
+    else {
+        $containerUrl = $normalizedScadaLtsUrl -replace "://(127\.0\.0\.1|localhost)(?=[:/]|$)", "://host.docker.internal"
+        Invoke-Docker -Arguments @(
+            "run", "--rm", "--add-host=host.docker.internal:host-gateway",
+            "-v", "${PSScriptRoot}:/scripts:ro",
+            $reactorImage, "python", "/scripts/provision_scadalts.py", "--url", $containerUrl
+        )
+    }
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to provision Scada-LTS with the Reactor Control view."
+    }
+}
+
 try {
     Set-Location -LiteralPath $repositoryRoot
 
@@ -295,6 +322,7 @@ try {
         Write-Host (Format-DockerCommand -Arguments $composeUpArguments)
         Write-Host ("WAIT healthy: " + ($coreContainers -join " "))
         Write-Host "PROVISION OpenPLC with OpenPLC/pous/programs/main.st and OpenPLC/mbconfig-grfics-reactor.cfg"
+        Write-Host "PROVISION Scada-LTS Reactor Control view (GV_REACTOR_DEMO)"
         Write-Host (Format-DockerCommand -Arguments $reactorArguments)
         foreach ($page in $pages) {
             Write-Host "OPEN $page"
@@ -315,6 +343,7 @@ try {
     Invoke-Docker -Arguments $composeUpArguments
     Wait-ForHealthyContainers -ContainerNames $coreContainers
     Sync-OpenPlcProgram
+    Sync-ScadaLtsView
 
     if (Test-ContainerRunning -ContainerName $demoContainer) {
         Write-Host "The reactor bridge is already running; reusing it."
