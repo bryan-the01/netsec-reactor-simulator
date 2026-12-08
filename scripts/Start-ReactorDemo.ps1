@@ -13,6 +13,7 @@ $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $coreServices = @("simulation", "plc", "hmi", "router")
 $coreContainers = @("simulation", "plc", "HMI", "router")
 $demoContainer = "reactor-sim-demo"
+$reactorImage = "netsec-reactor-sim:local"
 $pages = @(
     "http://127.0.0.1/",
     "http://127.0.0.1:6081/views.shtm#/",
@@ -20,6 +21,9 @@ $pages = @(
 )
 
 $composeUpArguments = @("compose", "up", "-d") + $coreServices
+$composeBuildArguments = @(
+    "compose", "-f", "docker-compose.grfics.yml", "build", "reactor-sim"
+)
 $reactorArguments = @(
     "compose", "-f", "docker-compose.grfics.yml", "run", "-d", "--rm",
     "--no-deps", "--name", $demoContainer,
@@ -29,8 +33,7 @@ $reactorArguments = @(
     "-e", "GRFICS_ENABLED=true",
     "-e", "GRFICS_SIM_IP=192.168.95.11",
     "-e", "GRFICS_PURGE_IP=192.168.95.12",
-    "reactor-sim", "sh", "-c",
-    "python -m pip install --no-cache-dir -q -r requirements.txt && python main.py --duration $SimulationDurationSeconds"
+    "reactor-sim", "python", "main.py", "--duration", "$SimulationDurationSeconds"
 )
 
 function Format-DockerCommand {
@@ -61,6 +64,21 @@ function Test-DockerEngine {
     try {
         $ErrorActionPreference = "Continue"
         & docker info *> $null
+        $dockerExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    return $dockerExitCode -eq 0
+}
+
+function Test-DockerImage {
+    param([string]$ImageName)
+
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        & docker image inspect $ImageName *> $null
         $dockerExitCode = $LASTEXITCODE
     }
     finally {
@@ -243,6 +261,8 @@ try {
     if ($DryRun) {
         Write-Host "DRY RUN - no Docker or browser changes will be made."
         Write-Host "CHECK Docker Desktop and wait for the engine"
+        Write-Host "CHECK local image: $reactorImage"
+        Write-Host ("IF MISSING: " + (Format-DockerCommand -Arguments $composeBuildArguments))
         Write-Host (Format-DockerCommand -Arguments $composeUpArguments)
         Write-Host ("WAIT healthy: " + ($coreContainers -join " "))
         Write-Host (Format-DockerCommand -Arguments $reactorArguments)
@@ -257,6 +277,10 @@ try {
     }
 
     Start-DockerDesktopIfNeeded
+    if (-not (Test-DockerImage -ImageName $reactorImage)) {
+        Write-Host "Building the local reactor image (first launch may need internet access)..."
+        Invoke-Docker -Arguments $composeBuildArguments
+    }
     Write-Host "Starting the GRFICS simulation, PLC, HMI, and router..."
     Invoke-Docker -Arguments $composeUpArguments
     Wait-ForHealthyContainers -ContainerNames $coreContainers

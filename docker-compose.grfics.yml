@@ -7,7 +7,10 @@ services:
     restart: unless-stopped
 
   reactor-sim:
-    image: python:3.11-slim
+    build:
+      context: ./python
+      dockerfile: Dockerfile
+    image: netsec-reactor-sim:local
     container_name: reactor-sim
     restart: "on-failure:10"
     working_dir: /app
@@ -21,9 +24,11 @@ services:
       GRFICS_SIM_IP: ${GRFICS_SIM_IP:-192.168.95.11}
       GRFICS_PURGE_IP: ${GRFICS_PURGE_IP:-192.168.95.12}
       SIMULATION_DURATION_S: ${SIMULATION_DURATION_S:-90}
-    command: >-
-      sh -c "python -m pip install --no-cache-dir -r requirements.txt &&
-      python main.py --duration ${SIMULATION_DURATION_S:-90}"
+    command:
+      - python
+      - main.py
+      - --duration
+      - "${SIMULATION_DURATION_S:-90}"
     networks:
       - default
       - grfics_net

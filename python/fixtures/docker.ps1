@@ -2,6 +2,13 @@ $commandName = $args[0]
 $argumentText = $args -join " "
 $global:LASTEXITCODE = 0
 
+if ($env:FAKE_DOCKER_COMMAND_LOG) {
+    [IO.File]::AppendAllText(
+        $env:FAKE_DOCKER_COMMAND_LOG,
+        $argumentText + [Environment]::NewLine
+    )
+}
+
 if ($commandName -eq "info") {
     if (
         $env:FAKE_DOCKER_INFO_FAIL_UNTIL -and
@@ -24,7 +31,36 @@ if ($commandName -eq "desktop" -and $args -contains "start") {
     return
 }
 
+if ($commandName -eq "image" -and $args -contains "inspect") {
+    if (
+        $env:FAKE_DOCKER_IMAGE_STATE -and
+        -not (Test-Path -LiteralPath $env:FAKE_DOCKER_IMAGE_STATE)
+    ) {
+        [Console]::Error.WriteLine("error: no such image: netsec-reactor-sim:local")
+        $global:LASTEXITCODE = 1
+    }
+    return
+}
+
 if ($commandName -eq "compose") {
+    if ($args -contains "build") {
+        if ($env:FAKE_DOCKER_BUILD_FAIL -eq "1") {
+            [Console]::Error.WriteLine("error: fake reactor image build failed")
+            $global:LASTEXITCODE = 1
+            return
+        }
+        if ($env:FAKE_DOCKER_IMAGE_STATE) {
+            [IO.File]::WriteAllText($env:FAKE_DOCKER_IMAGE_STATE, "available")
+        }
+        if ($env:FAKE_DOCKER_BUILD_LOG) {
+            [IO.File]::AppendAllText(
+                $env:FAKE_DOCKER_BUILD_LOG,
+                "reactor-sim" + [Environment]::NewLine
+            )
+        }
+        Write-Output "fake-reactor-image-built"
+        return
+    }
     if ($args -contains "run") {
         [IO.File]::WriteAllText($env:FAKE_DOCKER_STATE, "running")
         Write-Output "fake-reactor-container-id"
