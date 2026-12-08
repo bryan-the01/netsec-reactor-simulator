@@ -25,7 +25,10 @@ services:
       - reactor-net
 
   fuxa:
-    image: frangoteam/fuxa:latest
+    build:
+      context: ./fuxa
+      dockerfile: Dockerfile
+    image: reactor-fuxa:local
     container_name: fuxa
     hostname: fuxa
     restart: unless-stopped
@@ -42,6 +45,7 @@ services:
       - fuxa_db:/usr/src/app/FUXA/server/_db
       - fuxa_logs:/usr/src/app/FUXA/server/_logs
       - fuxa_images:/usr/src/app/FUXA/server/_images
+      - fuxa_pkg:/usr/src/app/FUXA/server/_pkg
     healthcheck:
       test:
         [
@@ -102,3 +106,5 @@ volumes:
     name: reactor_fuxa_logs
   fuxa_images:
     name: reactor_fuxa_images
+  fuxa_pkg:
+    name: reactor_fuxa_pkg
