@@ -10,11 +10,23 @@
     "port": 502,
     "bufferMapping": {
       "holdingRegisters": {
-        "mwCount": 10
+        "qwCount": 110,
+        "mwCount": 7,
+        "mdCount": 0,
+        "mlCount": 0
       },
       "coils": {
-        "qxBits": 8
-      }
+        "qxBits": 41,
+        "mxBits": 0
+      },
+      "discreteInputs": {
+        "ixCount": 0,
+        "ixBits": 0
+      },
+      "inputRegisters": {
+        "iwCount": 0
+      },
+      "wordOrder": "high_word_first"
     }
   }
 }

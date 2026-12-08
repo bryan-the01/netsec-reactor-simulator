@@ -1,6 +1,6 @@
 {
   "meta": {
-    "name": "Ne",
+    "name": "ReactorThermalControl",
     "type": "plc-project"
   },
   "data": {
@@ -31,8 +31,21 @@
     "debugVariables": {
       "pous": {
         "main": [
-          "Temperature",
-          "Temperature_x10"
+          "Sensor_1_Temperature_x10",
+          "Sensor_2_Temperature_x10",
+          "Sensor_3_Temperature_x10",
+          "Coolant_Flow_x10",
+          "Coolant_Inlet_Temperature_x10",
+          "Voted_Temperature_x10",
+          "Pump_Speed_Percent",
+          "Cooling_ON",
+          "High_Temp_Alarm",
+          "Cooling_Valve_Open",
+          "Low_Flow_Alarm",
+          "Sensor_Vote_Valid",
+          "Sensor_1_Rejected",
+          "Sensor_2_Rejected",
+          "Sensor_3_Rejected"
         ]
       }
     }

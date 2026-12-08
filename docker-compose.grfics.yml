@@ -7,12 +7,28 @@ services:
     restart: unless-stopped
 
   reactor-sim:
-    image: python:3.11-slim
+    build:
+      context: ./python
+      dockerfile: Dockerfile
+    image: netsec-reactor-sim:local
     container_name: reactor-sim
+    restart: "on-failure:10"
     working_dir: /app
     volumes:
       - ./python:/app
-    command: bash -c "pip install -q pymodbus && tail -f /dev/null"
+    environment:
+      PLC_IP: ${PLC_IP:-172.17.0.1}
+      PLC_PORT: ${PLC_PORT:-502}
+      PLC_HOLDING_REGISTER_BASE: ${PLC_HOLDING_REGISTER_BASE:-0}
+      GRFICS_ENABLED: "true"
+      GRFICS_SIM_IP: ${GRFICS_SIM_IP:-192.168.95.11}
+      GRFICS_PURGE_IP: ${GRFICS_PURGE_IP:-192.168.95.12}
+      SIMULATION_DURATION_S: ${SIMULATION_DURATION_S:-90}
+    command:
+      - python
+      - main.py
+      - --duration
+      - "${SIMULATION_DURATION_S:-90}"
     networks:
       - default
       - grfics_net

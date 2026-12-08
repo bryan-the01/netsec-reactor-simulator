@@ -1,113 +1,130 @@
+"""Modbus client for sensor inputs and the OpenPLC control outputs."""
+
+from typing import NamedTuple
+
 from pymodbus.client import ModbusTcpClient
+
+import config
+
+
+class Outputs(NamedTuple):
+    cooling_on: bool
+    high_alarm: bool
+    valve_open: bool
+    low_flow_alarm: bool
+    vote_valid: bool
+    rejected_sensor_1: bool
+    rejected_sensor_2: bool
+    rejected_sensor_3: bool
+    speed_pct: int
+    voted_temperature_c: float | None
+
+
+class PLCState(NamedTuple):
+    sensor_temperatures_c: tuple[float, float, float]
+    flow_l_min: float
+    inlet_temperature_c: float
+    outputs: Outputs
+
 
 class PLCModule:
     def __init__(
         self,
-        ip,
-        port,
-        device_id,
-        temperature_register,
-        cooling_coil,
-        alarm_coil
+        ip=config.PLC_IP,
+        port=config.PLC_PORT,
+        device_id=config.DEVICE_ID,
     ):
         self.device_id = device_id
-        self.temperature_register = temperature_register
-        self.cooling_coil = cooling_coil
-        self.alarm_coil = alarm_coil
-        self.client = ModbusTcpClient(ip, port=port)
+        self.client = ModbusTcpClient(ip, port=port, timeout=2)
 
     def connect(self):
         if not self.client.connect():
-            raise ConnectionError("Could not connect to OpenPLC")
+            raise ConnectionError(
+                "Could not connect to OpenPLC. Check that it is RUNNING "
+                "and the configured Modbus TCP port is available."
+            )
 
-    def write_temperature(self, temperature_x10):
-        # Send the scaled sensor measurement to OpenPLC
-        write_response = self.client.write_register(
-            address=self.temperature_register,
+    @staticmethod
+    def _checked(response, operation):
+        if response.isError():
+            raise RuntimeError(f"Modbus {operation} failed: {response}")
+        return response
+
+    def write_sensors(self, readings):
+        values = [
+            *readings.temperatures_x10,
+            readings.flow_x10,
+            readings.inlet_x10,
+        ]
+        response = self.client.write_registers(
+            address=config.TEMPERATURE_REGISTER_START,
+            values=values,
+            device_id=self.device_id,
+        )
+        self._checked(response, "sensor write")
+
+    def write_sensor_temperature(self, sensor_id, temperature_x10):
+        """Write one reported sensor value without replacing its peers."""
+        if sensor_id not in (1, 2, 3):
+            raise ValueError("sensor_id must be 1, 2, or 3")
+        response = self.client.write_register(
+            address=config.TEMPERATURE_REGISTER_START + sensor_id - 1,
             value=temperature_x10,
-            device_id=self.device_id
+            device_id=self.device_id,
+        )
+        self._checked(response, "single-sensor write")
+
+    def read_outputs(self):
+        words = self._checked(
+            self.client.read_holding_registers(
+                address=config.VOTED_TEMPERATURE_REGISTER,
+                count=2,
+                device_id=self.device_id,
+            ),
+            "controller output register read",
+        ).registers
+        bits = self._checked(
+            self.client.read_coils(
+                address=config.COOLING_COIL,
+                count=config.COIL_COUNT,
+                device_id=self.device_id,
+            ),
+            "controller output coil read",
+        ).bits[:config.COIL_COUNT]
+        speed = words[1]
+        if not 0 <= speed <= 100:
+            raise ValueError(
+                f"Unexpected pump speed {speed}; check the PLC buffer mapping."
+            )
+        vote_valid = bool(bits[config.VOTE_VALID_COIL])
+        return Outputs(
+            cooling_on=bool(bits[config.COOLING_COIL]),
+            high_alarm=bool(bits[config.ALARM_COIL]),
+            valve_open=bool(bits[config.VALVE_COIL]),
+            low_flow_alarm=bool(bits[config.LOW_FLOW_COIL]),
+            vote_valid=vote_valid,
+            rejected_sensor_1=bool(bits[5]),
+            rejected_sensor_2=bool(bits[6]),
+            rejected_sensor_3=bool(bits[7]),
+            speed_pct=speed,
+            voted_temperature_c=words[0] / 10.0 if vote_valid else None,
         )
 
-        if write_response.isError():
-            raise RuntimeError(
-                f"Modbus write failed: {write_response}"
-            )
-
-    def read_temperature(self):
-        # Read the measurement stored in OpenPLC.
-        read_response = self.client.read_holding_registers(
-            address=self.temperature_register,
-            count=1,
-            device_id=self.device_id
+    def read_state(self):
+        words = self._checked(
+            self.client.read_holding_registers(
+                address=config.TEMPERATURE_REGISTER_START,
+                count=7,
+                device_id=self.device_id,
+            ),
+            "process register read",
+        ).registers
+        return PLCState(
+            sensor_temperatures_c=tuple(value / 10.0 for value in words[:3]),
+            flow_l_min=words[config.FLOW_REGISTER] / 10.0,
+            inlet_temperature_c=words[config.INLET_REGISTER] / 10.0,
+            outputs=self.read_outputs(),
         )
-
-        if read_response.isError():
-            raise RuntimeError(
-                f"Temperature read failed: {read_response}"
-            )
-
-        return read_response.registers[0] / 10.0
-
-    def read_cooling_command(self):
-        # Read the cooling command
-        cooling_response = self.client.read_coils(
-            address=self.cooling_coil,
-            count=1,
-            device_id=self.device_id
-        )
-
-        if cooling_response.isError():
-            raise RuntimeError(
-                f"Cooling coil read failed: {cooling_response}"
-            )
-
-        cooling_active = cooling_response.bits[0]
-        return cooling_active
-
-    def read_high_temp_alarm(self):
-        # Read the high-temperature alarm
-        alarm_response = self.client.read_coils(
-            address=self.alarm_coil,
-            count=1,
-            device_id=self.device_id
-        )
-
-        if alarm_response.isError():
-            raise RuntimeError(
-                f"Alarm coil read failed: {alarm_response}"
-            )
-
-        high_temp_alarm = alarm_response.bits[0]
-        return high_temp_alarm
 
     def close(self):
         self.client.close()
-
-class GRFICSVisualizerBridge:
-    def __init__(self, ip, port, pressure_reg, valve_reg):
-        self.valve_reg = valve_reg  # Address 1 (confirmed in modbusdevice.py)
-        # Feed 2 (192.168.95.11) = Cooling flow into reactor
-        self.cooling_client = ModbusTcpClient(ip, port=port)
-        # Purge (192.168.95.12) = Heat/steam relief proportional to reactor temp
-        self.purge_client = ModbusTcpClient("192.168.95.12", port=port)
-
-    def connect(self):
-        if not self.cooling_client.connect():
-            raise ConnectionError("Could not connect to GRFICSv3 Feed 2 (192.168.95.11)")
-        if not self.purge_client.connect():
-            raise ConnectionError("Could not connect to GRFICSv3 Purge (192.168.95.12)")
-
-    def sync_reactor_state(self, temperature_c, cooling_active):
-        # GRFICSv3 computes (value / 65535.0) * 100.0 from Holding Register 1
-        cooling_sp = 65535 if cooling_active else 0
-
-        # Scale reactor temperature (50°C to 110°C) into 0-65535 for the purge valve
-        temp_ratio = max(0.0, min(1.0, (temperature_c - 50.0) / 60.0))
-        purge_sp = int(temp_ratio * 65535)
-
-        self.cooling_client.write_register(address=self.valve_reg, value=cooling_sp, device_id=1)
-        self.purge_client.write_register(address=self.valve_reg, value=purge_sp, device_id=1)
-
-    def close(self):
-        self.cooling_client.close()
-        self.purge_client.close()

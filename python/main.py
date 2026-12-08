@@ -1,119 +1,197 @@
+"""Run the OpenPLC-controlled thermal simulation or offline flow comparisons."""
+
+import argparse
 import time
-import sensor, plc_module, reactor, config, data_logger
+
+import config
+from data_logger import RunLog
+from reactor import Reactor
+from sensor_bank import SensorBank
 
 
-# ==========================================
-# Initial configuration
-# ==========================================
-
-plant = reactor.Reactor(
-    initial_temperature=config.temperature
-)
-
-temperature_sensor = sensor.TemperatureSensor(plant)
-
-plc = plc_module.PLCModule(
-    ip=config.PLC_IP,
-    port=config.PLC_PORT,
-    device_id=config.DEVICE_ID,
-    temperature_register=config.TEMPERATURE_REGISTER,
-    cooling_coil=config.COOLING_COIL,
-    alarm_coil=config.ALARM_COIL
-)
-
-visualizer = None
-if getattr(config, "GRFICS_ENABLED", False):
-    visualizer = plc_module.GRFICSVisualizerBridge(
-        ip=config.GRFICS_SIM_IP,
-        port=config.GRFICS_SIM_PORT,
-        pressure_reg=config.GRFICS_PRESSURE_REG,
-        valve_reg=config.GRFICS_COOLING_VALVE_REG
+def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
+    plant = Reactor(config.temperature)
+    sensors = SensorBank(
+        plant,
+        attack_enabled=(
+            config.SENSOR_ATTACK_ENABLED
+            if attack_enabled is None
+            else attack_enabled
+        ),
     )
+    mode = "live" if plc is not None else f"fixed_{fixed_speed}pct"
+    elapsed = 0.0
+    visualizer = None
+    ready_reported = False
+    print(f"{mode}: starting at {plant.temperature:.1f} C")
 
-cooling_active = config.cooling_active
-high_temp_alarm = config.high_temp_alarm
-simulation_duration = config.simulation_duration
-delta_time = config.delta_time
-
-
-# ==========================================
-# MAIN SIMULATION LOOP
-# ==========================================
-
-print("====================================")
-print(" SIMPLIFIED REACTOR THERMAL CONTROL")
-print("====================================")
-
-logger = None
-
-try:
-    plc.connect()
-    if visualizer is not None:
-        visualizer.connect()
-
-    logger = data_logger.create_log()
-
-    for step in range(simulation_duration):
-
-        # Step 1: Record actual temperature before the update
-        actual_temperature = plant.temperature
-
-        # Step 2: Read the scaled sensor measurement
-        temperature_x10 = temperature_sensor.read_temperature()
-
-        # Step 3: Send temperature to OpenPLC
-        plc.write_temperature(temperature_x10)
-
-        # Step 4: Allow PLC to process the measurement
-        time.sleep(0.1)
-
-        # Step 5: Read cooling and alarm states
-        cooling_active = plc.read_cooling_command()
-        high_temp_alarm = plc.read_high_temp_alarm()
-
-        # Step 6–7: Calculate heating/cooling and update the reactor
-        plant.update(cooling_active, delta_time)
-
-        # Step 8: Push updated reactor state to the GRFICSv3 3D visualizer
-        if visualizer is not None:
-            visualizer.sync_reactor_state(plant.temperature, cooling_active)
-
-        # Step 9: Display simulation results
-        elapsed_time = (step + 1) * delta_time
-        cooling_status = "ON" if cooling_active else "OFF"
-        alarm_status = "ON" if high_temp_alarm else "OFF"
-
-        print(
-            f"Time: {elapsed_time:.1f}s | "
-            f"Temperature: {plant.temperature:.1f}°C | "
-            f"Cooling: {cooling_status} | "
-            f"Alarm: {alarm_status}"
-        )
-
-        # Record simulation data
-        data_logger.write_row(
-            logger,
-            elapsed_time,
-            actual_temperature,
-            temperature_x10 / 10.0,
-            cooling_active,
-            high_temp_alarm,
-            plant.temperature
-        )
-
-        # Step 10: Wait until next simulation step
-        time.sleep(delta_time)
-
-finally:
     try:
-        plc.close()
+        if plc is not None:
+            plc.connect()
+            if config.GRFICS_ENABLED:
+                from grfics_bridge import GRFICSVisualizerBridge
+
+                visualizer = GRFICSVisualizerBridge()
+                visualizer.connect()
+
+        with RunLog(mode) as log:
+            while elapsed < duration:
+                interval_started = time.monotonic()
+                dt = min(config.delta_time, duration - elapsed)
+                temperature_before = plant.temperature
+                flow_before = plant.flow_l_min
+                readings = sensors.read_all()
+                heat_input_kw = config.HEAT_INPUT_KW
+
+                if plc is None:
+                    if fixed_speed is None:
+                        raise ValueError(
+                            "Offline simulation requires a fixed pump speed."
+                        )
+                    speed_pct = fixed_speed
+                    cooling_on = speed_pct > 0
+                    valve_open = True
+                    high_alarm = low_flow_alarm = vote_valid = None
+                    rejected = (None, None, None)
+                    voted_temperature_c = temperature_before
+                else:
+                    plc.write_sensors(readings)
+                    time.sleep(config.PLC_SCAN_WAIT_S)
+                    outputs = plc.read_outputs()
+                    speed_pct = outputs.speed_pct
+                    cooling_on = outputs.cooling_on
+                    valve_open = outputs.valve_open
+                    high_alarm = outputs.high_alarm
+                    low_flow_alarm = outputs.low_flow_alarm
+                    vote_valid = outputs.vote_valid
+                    rejected = (
+                        outputs.rejected_sensor_1,
+                        outputs.rejected_sensor_2,
+                        outputs.rejected_sensor_3,
+                    )
+                    voted_temperature_c = outputs.voted_temperature_c
+                    if elapsed >= config.HEAT_STEP_TIME_S:
+                        heat_input_kw = config.INCREASED_HEAT_KW
+
+                plant.update(
+                    cooling_on,
+                    dt,
+                    pump_speed_pct=speed_pct,
+                    valve_open=valve_open,
+                    heat_input_kw=heat_input_kw,
+                )
+                elapsed += dt
+
+                if visualizer is not None:
+                    visualizer.sync_reactor_state(
+                        plant.temperature,
+                        plant.flow_l_min,
+                    )
+
+                log.record(
+                    elapsed=elapsed,
+                    temperature_before=temperature_before,
+                    readings=readings,
+                    voted_temperature_c=voted_temperature_c,
+                    vote_valid=vote_valid,
+                    rejected_sensors=rejected,
+                    cooling_on=cooling_on,
+                    high_alarm=high_alarm,
+                    low_flow_alarm=low_flow_alarm,
+                    plant=plant,
+                    flow_before=flow_before,
+                    speed_pct=speed_pct,
+                    valve_open=valve_open,
+                    heat_input_kw=heat_input_kw,
+                )
+
+                if plc is not None and not ready_reported:
+                    print("live: ready after first successful control cycle", flush=True)
+                    ready_reported = True
+
+                sensor_text = ", ".join(
+                    f"{value / 10.0:.1f}"
+                    for value in readings.temperatures_x10
+                )
+                vote_text = (
+                    "NO CONSENSUS"
+                    if voted_temperature_c is None
+                    else f"{voted_temperature_c:.1f} C"
+                )
+                alarm_text = (
+                    f" | high alarm={high_alarm} low-flow alarm={low_flow_alarm}"
+                    if plc is not None
+                    else ""
+                )
+                print(
+                    f"{elapsed:5.1f}s | T={plant.temperature:5.1f} C | "
+                    f"sensors=[{sensor_text}] | vote={vote_text} | "
+                    f"pump={speed_pct:3}% | flow={plant.flow_l_min:4.1f} L/min | "
+                    f"heat in={heat_input_kw:4.1f} kW | "
+                    f"heat out={plant.heat_removed_kw:4.1f} kW{alarm_text}"
+                )
+
+                if plc is not None:
+                    time.sleep(
+                        max(0.0, dt - (time.monotonic() - interval_started))
+                    )
+
+        print(f"CSV saved to {log.path}")
     finally:
-        try:
-            if visualizer is not None:
-                visualizer.close()
-        finally:
-            if logger is not None:
-                data_logger.close_log(logger)
+        if visualizer is not None:
+            visualizer.close()
+        if plc is not None:
+            plc.close()
 
 
-print("\nSimulation complete.")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--duration",
+        type=float,
+        default=config.simulation_duration,
+        help="simulated seconds",
+    )
+    parser.add_argument(
+        "--compare",
+        action="store_true",
+        help="run fixed 25%% and 75%% pump-speed cases without OpenPLC",
+    )
+    parser.add_argument(
+        "--sensor-attack",
+        dest="sensor_attack_enabled",
+        action="store_true",
+        help="enable the configured stuck-sensor experiment",
+    )
+    parser.add_argument(
+        "--no-sensor-attack",
+        dest="sensor_attack_enabled",
+        action="store_false",
+        help="run with all three temperature sensors reporting honestly",
+    )
+    parser.set_defaults(sensor_attack_enabled=config.SENSOR_ATTACK_ENABLED)
+    args = parser.parse_args()
+    if args.duration <= 0:
+        parser.error("duration must be a positive number of seconds")
+    if config.delta_time <= 0:
+        parser.error("SIMULATION_STEP_S must be positive")
+
+    if args.compare:
+        for speed in (25, 75):
+            simulate(
+                args.duration,
+                fixed_speed=speed,
+                attack_enabled=False,
+            )
+    else:
+        from plc_module import PLCModule
+
+        simulate(
+            args.duration,
+            plc=PLCModule(),
+            attack_enabled=args.sensor_attack_enabled,
+        )
+
+
+if __name__ == "__main__":
+    main()
