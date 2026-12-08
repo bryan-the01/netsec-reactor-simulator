@@ -7,8 +7,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$coreServices = @("plc", "hmi", "router")
-$demoContainer = "reactor-sim-demo"
+$coreServices = @("reactor-sim", "fuxa", "openplc")
 $attackerContainer = "reactor-modbus-attacker"
 $composeStopArguments = @("compose", "stop") + $coreServices
 
@@ -50,7 +49,6 @@ try {
     if ($DryRun) {
         Write-Host "DRY RUN - no Docker changes will be made."
         Write-Host "docker stop $attackerContainer"
-        Write-Host "docker stop $demoContainer"
         Write-Host ("docker " + ($composeStopArguments -join " "))
         Write-Host "Volumes are preserved."
         exit 0
@@ -68,15 +66,7 @@ try {
         Invoke-Docker -Arguments @("stop", $attackerContainer)
     }
 
-    if (Test-ContainerRunning -ContainerName $demoContainer) {
-        Write-Host "Stopping the reactor bridge..."
-        Invoke-Docker -Arguments @("stop", $demoContainer)
-    }
-    else {
-        Write-Host "The reactor bridge is not running."
-    }
-
-    Write-Host "Stopping the PLC, Scada-LTS HMI, and router..."
+    Write-Host "Stopping reactor-sim, FUXA SCADA, and OpenPLC..."
     Invoke-Docker -Arguments $composeStopArguments
     Write-Host "Reactor demo stopped. Volumes are preserved."
     exit 0

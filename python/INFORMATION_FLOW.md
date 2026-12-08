@@ -1,105 +1,78 @@
 # How one simulated second works
 
-The Python process owns the simulated plant state. It tracks the mixed coolant
-temperature, coolant flow, and inlet temperature. Three virtual temperature
-instruments read the same plant state. The configured compromised sensor can
-instead report a fixed false value, while the physical temperature continues to
-be calculated independently.
+The Python process (`python/main.py`) owns the simulated plant state. It tracks
+the mixed coolant temperature, coolant flow, and inlet temperature. Three
+virtual temperature instruments read the same plant state. The configured
+compromised sensor can instead report a fixed false value (`100.0 °C` on Sensor
+3 by default), while the physical plant temperature continues to evolve
+independently.
 
 At the start of each interval, Python sends three temperatures, the current
-flow, and the inlet temperature to OpenPLC over Modbus TCP. The measurements
-are scaled by ten so one register represents a value to one decimal place.
-OpenPLC checks whether temperature sensors agree within 5 C. When exactly one
-pair agrees, it uses their average and marks the other sensor rejected. If all
-three agree pairwise, it averages all three. Overlapping pairs without unanimous
-agreement are ambiguous, so the PLC marks the temperature unavailable and
-requests 100% pump speed as the cooling fallback.
+flow, and the inlet temperature to OpenPLC over Modbus TCP. Measurements are
+scaled by `10` so one 16-bit signed integer register represents one decimal
+place. OpenPLC checks whether temperature sensors agree pairwise within `5 °C`:
 
-When a valid temperature is available, the PLC requests 0% pump speed at or
-below 60 C, 100% at or above 85 C, and a linear value between those points.
-It enables the cooling valve whenever the requested speed is above zero.
-The high-temperature alarm activates at 90 C. A low-flow alarm activates if
-measured flow stays below half the requested design flow for three seconds.
+- If all three agree pairwise, it averages all three.
+- If exactly one pair agrees, it averages that pair and marks the third sensor
+  rejected.
+- If overlapping pairs agree without unanimous consensus (or no pair agrees),
+  the PLC marks the vote invalid (`%QX0.4 = FALSE`) and commands `100%` pump
+  speed as a fail-safe cooling fallback.
 
-Python reads the controller outputs and advances the process model. Pump speed,
-cooling enable, and valve state determine a target coolant flow. Flow approaches
-that target at no more than 3 L/min per second. The model converts flow from
-liters per minute to kilograms per second, then calculates heat carried away:
+When a valid temperature is available, OpenPLC commands `0%` pump speed at or
+below `60 °C`, `100%` at or above `85 °C`, and a linear ramp in between. It
+opens the cooling valve (`%QX0.2`) whenever requested pump speed is above zero.
+The high-temperature alarm (`%QX0.1`) activates at `90 °C`. A low-flow alarm
+(`%QX0.3`) activates if measured flow stays below half the requested design
+flow for `3` seconds. Coil `%QX1.0` (`Sensor_Fault_Active`) asserts whenever
+any sensor is rejected or consensus is lost.
 
-Heat removed (kW) = mass flow (kg/s) x specific heat (kJ/kg-K) x
-(outlet temperature (C) - inlet temperature (C)).
+Python reads the controller outputs and advances the thermal balance:
 
-It updates the mixed coolant temperature from the net heat:
+- `Heat removed (kW) = mass flow (kg/s) * specific heat (kJ/(kg·K)) * (outlet temperature (°C) - inlet temperature (°C))`
+- `Next temperature (°C) = current temperature + (heat input - heat removed) * elapsed seconds / thermal capacity (kJ/K)`
 
-Next temperature (C) = current temperature + (heat input - heat removed) x
-elapsed seconds / thermal capacity (kJ/K).
+After advancing the physical model, Python also mirrors the true plant
+temperature, heat input (`kW`), and heat removed (`kW`) into display-only
+telemetry registers `%MW7..%MW9` so **FUXA SCADA** can plot true thermal state
+against reported sensors and the PLC's voted reading without exposing true
+plant state to the PLC control logic.
 
-The live run increases heat input from 20 kW to 40 kW after 30 simulated
-seconds. Offline comparison mode holds heat input at 20 kW and runs fixed pump
-speeds of 25% and 75%. Each run writes sensor readings, controller outputs,
-flow, heat input, heat removed, and the next temperature to a timestamped CSV
-under python/results/.
+## Modbus register & FUXA tag map
 
-## Modbus register map
+In Python (`pymodbus`), addresses are **zero-based**, where `B` is
+`PLC_HOLDING_REGISTER_BASE` (`1024` for containerized OpenPLC v3, `0` for
+OpenPLC Runtime v4). In **FUXA** (`ModbusTCP`), addresses are **one-based**
+(`B + offset + 1`, so `1025..1034` for OpenPLC v3 holding registers and `1..9`
+for coils).
 
-All addresses are zero-based. The core controller map uses seven `%MW` words
-and eight coils. `B` below is `PLC_HOLDING_REGISTER_BASE`: use 0 for OpenPLC v4
-and 1024 for the OpenPLC v3 runtime bundled with GRFICS. The separate SCADA
-compatibility map later in this document extends the server through holding
-register 109 and coil 40.
-
-| Signal | PLC location | Modbus address | Direction |
-|---|---|---:|---|
-| Sensor 1 temperature x10 | %MW0 | Holding B+0 | Python to PLC |
-| Sensor 2 temperature x10 | %MW1 | Holding B+1 | Python to PLC |
-| Sensor 3 temperature x10 | %MW2 | Holding B+2 | Python to PLC |
-| Coolant flow x10 | %MW3 | Holding B+3 | Python to PLC |
-| Inlet temperature x10 | %MW4 | Holding B+4 | Python to PLC |
-| Voted temperature x10 | %MW5 | Holding B+5 | PLC to Python/HMI |
-| Pump speed percent | %MW6 | Holding B+6 | PLC to Python/HMI |
-| Cooling enable | %QX0.0 | Coil 0 | PLC to Python/HMI |
-| High-temperature alarm | %QX0.1 | Coil 1 | PLC to Python/HMI |
-| Cooling valve open | %QX0.2 | Coil 2 | PLC to Python |
-| Low-flow alarm | %QX0.3 | Coil 3 | PLC to Python/HMI |
-| Sensor vote valid | %QX0.4 | Coil 4 | PLC to HMI |
-| Sensor 1 rejected | %QX0.5 | Coil 5 | PLC to HMI |
-| Sensor 2 rejected | %QX0.6 | Coil 6 | PLC to HMI |
-| Sensor 3 rejected | %QX0.7 | Coil 7 | PLC to HMI |
-
-The GRFICS bridge scales the calculated coolant flow against the 12 L/min
-design flow and sends it to the Feed 2 visual input. It also sends the
-temperature-derived purge setpoint used by Alex's current visualization.
-That purge setpoint is a display mapping, not a calculated plant pressure.
-
-### GRFICS Scada-LTS compatibility map
-
-The Structured Text mirrors the reactor state into the stock `TenEastView1`
-points so the graphic can read the same PLC that runs the reactor controller.
-
-| Graphic point | PLC location | Modbus address | Display source |
-|---|---|---:|---|
-| Feed2 valve | %QW102 | Holding 102 | Coolant flow / 12 L/min |
-| Feed2 flow | %QW103 | Holding 103 | Coolant flow / 12 L/min |
-| Purge valve | %QW104 | Holding 104 | Temperature display mapping |
-| Purge flow | %QW105 | Holding 105 | Temperature display mapping |
-| Pressure | %QW108 | Holding 108 | Temperature display proxy |
-| Level | %QW109 | Holding 109 | Coolant-flow display proxy |
-| Run indicator | %QX5.0 | Coil 40 | PLC program running |
-
-The stock `TenEastView1` data points at offsets 102-105 and 108-109 are input
-registers by default. Change those six Scada-LTS point ranges to holding
-registers while preserving their offsets and scaling. The Run point remains a
-coil.
-
-When this bridge owns the GRFICS Feed2 and Purge values, the PLC's stock
-Modbus master must have zero configured devices. Use
-`OpenPLC/mbconfig-grfics-reactor.cfg`; otherwise the stock polling loop writes
-over the bridge values every 100 ms. The Modbus TCP server remains enabled.
+| Signal | PLC location | Python 0-based | FUXA 1-based (`memaddress`) | Scale | Direction |
+|---|---|---:|---:|---|---|
+| Sensor 1 temperature | `%MW0` | Holding `B+0` | `1025` (`400000`) | `/ 10` (`°C`) | Python → PLC / FUXA |
+| Sensor 2 temperature | `%MW1` | Holding `B+1` | `1026` (`400000`) | `/ 10` (`°C`) | Python → PLC / FUXA |
+| Sensor 3 temperature | `%MW2` | Holding `B+2` | `1027` (`400000`) | `/ 10` (`°C`) | Python → PLC / FUXA |
+| Coolant flow | `%MW3` | Holding `B+3` | `1028` (`400000`) | `/ 10` (`L/min`) | Python → PLC / FUXA |
+| Coolant inlet temp | `%MW4` | Holding `B+4` | `1029` (`400000`) | `/ 10` (`°C`) | Python → PLC / FUXA |
+| Voted temperature | `%MW5` | Holding `B+5` | `1030` (`400000`) | `/ 10` (`°C`) | PLC → Python / FUXA |
+| Pump speed percent | `%MW6` | Holding `B+6` | `1031` (`400000`) | `1` (`%`) | PLC → Python / FUXA |
+| True plant temp (telemetry) | `%MW7` | Holding `B+7` | `1032` (`400000`) | `/ 10` (`°C`) | Python → FUXA (via PLC) |
+| Heat input (telemetry) | `%MW8` | Holding `B+8` | `1033` (`400000`) | `/ 10` (`kW`) | Python → FUXA (via PLC) |
+| Heat removed (telemetry) | `%MW9` | Holding `B+9` | `1034` (`400000`) | `/ 10` (`kW`) | Python → FUXA (via PLC) |
+| Cooling enable | `%QX0.0` | Coil `0` | `1` (`000000`) | `Bool` | PLC → Python / FUXA |
+| High-temperature alarm | `%QX0.1` | Coil `1` | `2` (`000000`) | `Bool` | PLC → Python / FUXA |
+| Cooling valve open | `%QX0.2` | Coil `2` | `3` (`000000`) | `Bool` | PLC → Python / FUXA |
+| Low-flow alarm | `%QX0.3` | Coil `3` | `4` (`000000`) | `Bool` | PLC → Python / FUXA |
+| Sensor vote valid | `%QX0.4` | Coil `4` | `5` (`000000`) | `Bool` | PLC → Python / FUXA |
+| Sensor 1 rejected | `%QX0.5` | Coil `5` | `6` (`000000`) | `Bool` | PLC → Python / FUXA |
+| Sensor 2 rejected | `%QX0.6` | Coil `6` | `7` (`000000`) | `Bool` | PLC → Python / FUXA |
+| Sensor 3 rejected | `%QX0.7` | Coil `7` | `8` (`000000`) | `Bool` | PLC → Python / FUXA |
+| Sensor fault active | `%QX1.0` | Coil `8` | `9` (`000000`) | `Bool` | PLC → FUXA |
 
 ## Model assumptions
 
 This is a lumped, well-mixed coolant model for an educational CPS experiment.
-It assumes constant water density and heat capacity, a fixed inlet temperature,
-a 100 kJ/K effective thermal capacity, and a pump-speed-to-flow relationship
-that is linear up to 12 L/min. It does not model fission dynamics, boiling,
-pipe pressure, heat-exchanger behavior, or plant-specific safety limits.
+It assumes constant water density and heat capacity, a fixed `25 °C` inlet
+temperature, a `100 kJ/K` effective thermal capacity, and a linear
+pump-speed-to-flow relationship up to `12 L/min`. It does not model fission
+dynamics, boiling, pipe pressure, heat-exchanger transients, or real nuclear
+plant safety limits.

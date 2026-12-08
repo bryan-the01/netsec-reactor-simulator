@@ -31,39 +31,11 @@ if ($commandName -eq "desktop" -and $args -contains "start") {
     return
 }
 
-if ($commandName -eq "image" -and $args -contains "inspect") {
-    if (
-        $env:FAKE_DOCKER_IMAGE_STATE -and
-        -not (Test-Path -LiteralPath $env:FAKE_DOCKER_IMAGE_STATE)
-    ) {
-        [Console]::Error.WriteLine("error: no such image: netsec-reactor-sim:local")
-        $global:LASTEXITCODE = 1
-    }
-    return
-}
-
 if ($commandName -eq "compose") {
-    if ($args -contains "build") {
-        if ($env:FAKE_DOCKER_BUILD_FAIL -eq "1") {
-            [Console]::Error.WriteLine("error: fake reactor image build failed")
-            $global:LASTEXITCODE = 1
-            return
+    if ($args -contains "up") {
+        if ($env:FAKE_DOCKER_STATE) {
+            [IO.File]::WriteAllText($env:FAKE_DOCKER_STATE, "running")
         }
-        if ($env:FAKE_DOCKER_IMAGE_STATE) {
-            [IO.File]::WriteAllText($env:FAKE_DOCKER_IMAGE_STATE, "available")
-        }
-        if ($env:FAKE_DOCKER_BUILD_LOG) {
-            [IO.File]::AppendAllText(
-                $env:FAKE_DOCKER_BUILD_LOG,
-                "reactor-sim" + [Environment]::NewLine
-            )
-        }
-        Write-Output "fake-reactor-image-built"
-        return
-    }
-    if ($args -contains "run") {
-        [IO.File]::WriteAllText($env:FAKE_DOCKER_STATE, "running")
-        Write-Output "fake-reactor-container-id"
     }
     return
 }
@@ -84,55 +56,47 @@ if ($commandName -eq "stop") {
 }
 
 if ($commandName -eq "ps") {
-    if ($argumentText.Contains("reactor-modbus-attacker") -and $env:FAKE_MODBUS_ATTACKER_STATE -and (Test-Path -LiteralPath $env:FAKE_MODBUS_ATTACKER_STATE)) {
-        Write-Output "reactor-modbus-attacker"
+    if ($argumentText.Contains("reactor-modbus-attacker")) {
+        if ($env:FAKE_MODBUS_ATTACKER_STATE -and (Test-Path -LiteralPath $env:FAKE_MODBUS_ATTACKER_STATE)) {
+            Write-Output "reactor-modbus-attacker"
+        }
+        return
     }
-    if ($argumentText.Contains("reactor-sim-demo") -and (Test-Path -LiteralPath $env:FAKE_DOCKER_STATE)) {
+    if ($argumentText.Contains("reactor-sim")) {
         if ($env:FAKE_REACTOR_DISAPPEAR_AFTER_REUSE) {
             if (-not (Test-Path -LiteralPath $env:FAKE_REACTOR_DISAPPEAR_AFTER_REUSE)) {
                 [IO.File]::WriteAllText($env:FAKE_REACTOR_DISAPPEAR_AFTER_REUSE, "checked")
-                Write-Output "reactor-sim-demo"
+                Write-Output "reactor-sim"
             }
         }
-        else {
-            Write-Output "reactor-sim-demo"
+        elseif (-not $env:FAKE_DOCKER_STATE -or (Test-Path -LiteralPath $env:FAKE_DOCKER_STATE)) {
+            Write-Output "reactor-sim"
         }
     }
-    if ($argumentText.Contains("plc")) { Write-Output "plc" }
-    if ($argumentText.ToLowerInvariant().Contains("hmi")) { Write-Output "HMI" }
-    if ($argumentText.Contains("router")) { Write-Output "router" }
+    if ($argumentText.Contains("openplc")) { Write-Output "openplc" }
+    if ($argumentText.Contains("fuxa")) { Write-Output "fuxa" }
     return
 }
 
 if ($commandName -eq "inspect") {
     if ($argumentText.Contains("StartedAt")) {
-        Write-Output "2026-11-30T00:00:00Z"
+        Write-Output "2026-12-07T00:00:00Z"
         return
     }
-    if ($argumentText.Contains("reactor-sim-demo")) {
-        if (Test-Path -LiteralPath $env:FAKE_DOCKER_STATE) {
+    if ($argumentText.Contains("reactor-sim")) {
+        if ($env:FAKE_REACTOR_DISAPPEAR_AFTER_REUSE -and (Test-Path -LiteralPath $env:FAKE_REACTOR_DISAPPEAR_AFTER_REUSE)) {
+            Write-Output "exited|none"
+            return
+        }
+        if (-not $env:FAKE_DOCKER_STATE -or (Test-Path -LiteralPath $env:FAKE_DOCKER_STATE)) {
             Write-Output "running|none"
             return
         }
-        [Console]::Error.WriteLine("error: no such object: reactor-sim-demo")
+        [Console]::Error.WriteLine("error: no such object: reactor-sim")
         $global:LASTEXITCODE = 1
         return
     }
     Write-Output "running|healthy"
-    return
-}
-
-if ($commandName -eq "cp" -or $commandName -eq "restart") {
-    return
-}
-
-if ($commandName -eq "exec") {
-    if ($env:FAKE_OPENPLC_NEEDS_PROVISION -eq "1") {
-        Write-Output '{"changed": true, "recompiled": true, "reason": "provisioned"}'
-    }
-    else {
-        Write-Output '{"changed": false, "recompiled": false, "reason": "already_provisioned"}'
-    }
     return
 }
 

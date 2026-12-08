@@ -11,16 +11,16 @@ $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $pythonDir = Join-Path $repositoryRoot "python"
 $controlScript = Join-Path $pythonDir "attack_control.py"
-$demoContainer = "reactor-sim-demo"
+$demoContainer = "reactor-sim"
 $attackerContainer = "reactor-modbus-attacker"
-$reactorImage = "netsec-reactor-sim:local"
-$modbusNetwork = "grficsv3_b-ics-net"
+$reactorImage = "reactor-sim:local"
+$modbusNetwork = "reactor-fuxa_reactor-net"
 
 $modbusRunArguments = @(
     "run", "-d", "--rm",
     "--name", $attackerContainer,
     "--network", $modbusNetwork,
-    "-e", "PLC_IP=192.168.95.2",
+    "-e", "PLC_IP=openplc",
     "-e", "PLC_PORT=502",
     "-e", "PLC_HOLDING_REGISTER_BASE=1024",
     "-v", "${pythonDir}:/app",
@@ -91,7 +91,7 @@ function Stop-ModbusAttackerIfRunning {
 function Start-ModbusAttacker {
     Invoke-ControlCli -ControlArgs @("set", "normal") | Out-Null
     Stop-ModbusAttackerIfRunning
-    Write-Host "Starting external Modbus TCP flood (Sensor 3 -> 100.0 C) against 192.168.95.2:502..."
+    Write-Host "Starting external Modbus TCP flood (Sensor 3 -> 100.0 C) against openplc:502..."
     Invoke-Docker -Arguments $modbusRunArguments | Out-Null
 }
 
@@ -103,7 +103,7 @@ function Show-StatusBanner {
     Write-Host "Simulator scenario : $($state.scenario)"
     Write-Host "External Modbus TCP: $(if ($modbusActive) { 'RUNNING (Sensor 3 -> 100.0 C)' } else { 'stopped' })"
     Write-Host "Reset counter      : $($state.reset_nonce)"
-    Write-Host "Scada-LTS HMI      : http://127.0.0.1:6081/views.shtm?viewXid=GV_REACTOR_DEMO"
+    Write-Host "FUXA SCADA HMI     : http://localhost:1881/home"
     Write-Host ""
 }
 
@@ -122,12 +122,12 @@ function Invoke-AttackAction {
         "single-spoof" {
             Stop-ModbusAttackerIfRunning
             Invoke-ControlCli -ControlArgs @("set", "single-spoof") | Out-Null
-            Write-Host "Active: Single-sensor spoof (Sensor 3 -> 100.0 C). Watch Sensor 3 turn REJECTED in Scada-LTS."
+            Write-Host "Active: Single-sensor spoof (Sensor 3 -> 100.0 C). Watch Sensor 3 turn rejected in FUXA."
         }
         "no-consensus" {
             Stop-ModbusAttackerIfRunning
             Invoke-ControlCli -ControlArgs @("set", "no-consensus") | Out-Null
-            Write-Host "Active: Loss of consensus (S2 -> 55.0 C, S3 -> 100.0 C). Watch Fail-Safe 100% cooling activate."
+            Write-Host "Active: Loss of consensus (S2 -> 55.0 C, S3 -> 100.0 C). Watch 100% fail-safe cooling activate."
         }
         "majority-spoof" {
             Stop-ModbusAttackerIfRunning

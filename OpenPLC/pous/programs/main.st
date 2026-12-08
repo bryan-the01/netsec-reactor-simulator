@@ -7,6 +7,11 @@ PROGRAM main
     Coolant_Inlet_Temperature_x10 AT %MW4 : INT := 250;
     Voted_Temperature_x10 AT %MW5 : INT := 700;
     Pump_Speed_Percent AT %MW6 : INT := 0;
+    (* Display-only plant telemetry mirrored for FUXA SCADA trends/comparison;
+       not used in PLC control decisions. *)
+    Plant_Temperature_x10 AT %MW7 : INT := 700;
+    Heat_Input_kW_x10 AT %MW8 : INT := 200;
+    Heat_Removed_kW_x10 AT %MW9 : INT := 0;
   END_VAR
 
   VAR
@@ -32,16 +37,7 @@ PROGRAM main
     Sensor_1_Rejected AT %QX0.5 : BOOL := FALSE;
     Sensor_2_Rejected AT %QX0.6 : BOOL := FALSE;
     Sensor_3_Rejected AT %QX0.7 : BOOL := FALSE;
-    GRFICS_Run_Bit AT %QX5.0 : BOOL := TRUE;
-  END_VAR
-
-  VAR
-    GRFICS_Feed2_Valve AT %QW102 : UINT := 0;
-    GRFICS_Feed2_Flow AT %QW103 : UINT := 0;
-    GRFICS_Purge_Valve AT %QW104 : UINT := 0;
-    GRFICS_Purge_Flow AT %QW105 : UINT := 0;
-    GRFICS_Pressure_Display AT %QW108 : UINT := 0;
-    GRFICS_Level_Display AT %QW109 : UINT := 0;
+    Sensor_Fault_Active AT %QX1.0 : BOOL := FALSE;
   END_VAR
 
 (* Convert the temperature and flow measurements from tenths to engineering units. *)
@@ -86,6 +82,11 @@ ELSE
     Sensor_3_Rejected := TRUE;
 END_IF;
 
+Sensor_Fault_Active := (NOT Sensor_Vote_Valid)
+                       OR Sensor_1_Rejected
+                       OR Sensor_2_Rejected
+                       OR Sensor_3_Rejected;
+
 IF Sensor_Vote_Valid THEN
     Voted_Temperature_x10 := REAL_TO_INT(Voted_Temperature * 10.0);
 
@@ -116,25 +117,6 @@ Flow_Delay(
     PT := T#3s
 );
 Low_Flow_Alarm := Flow_Delay.Q;
-
-(* Mirror reactor state into the stock GRFICS/Scada-LTS display map. *)
-GRFICS_Feed2_Valve := REAL_TO_UINT(
-    LIMIT(0.0, Coolant_Flow / Design_Flow_L_Min, 1.0) * 65535.0
-);
-GRFICS_Feed2_Flow := GRFICS_Feed2_Valve;
-
-IF Sensor_Vote_Valid THEN
-    GRFICS_Purge_Valve := REAL_TO_UINT(
-        LIMIT(0.0, (Voted_Temperature - 50.0) / 60.0, 1.0) * 65535.0
-    );
-ELSE
-    GRFICS_Purge_Valve := 65535;
-END_IF;
-
-GRFICS_Purge_Flow := GRFICS_Purge_Valve;
-GRFICS_Pressure_Display := GRFICS_Purge_Valve;
-GRFICS_Level_Display := GRFICS_Feed2_Valve;
-GRFICS_Run_Bit := TRUE;
 
 END_PROGRAM
 
