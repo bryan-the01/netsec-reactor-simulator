@@ -246,6 +246,30 @@ class FUXAProjectTests(unittest.TestCase):
                 else:
                     self.assertIn(item["property"]["variableId"], tags)
 
+    def test_shape_groups_do_not_shadow_dynamic_fill_or_stroke_on_children(self):
+        view = next(
+            v for v in self.project["hmi"]["views"] if v["id"] == "v_reactor_pid"
+        )
+        root = ET.fromstring(view["svgcontent"])
+        for elem in root.iter():
+            elem_id = elem.attrib.get("id", "")
+            if not elem_id.startswith("SHP_"):
+                continue
+            for child in elem:
+                if child.tag.endswith(("rect", "circle", "polygon")) and not (
+                    elem_id == "SHP_valve_body" and child.tag.endswith("rect")
+                ):
+                    self.assertNotIn(
+                        "fill",
+                        child.attrib,
+                        f"{elem_id} child <{child.tag}> overrides dynamic fill",
+                    )
+                    self.assertNotIn(
+                        "stroke",
+                        child.attrib,
+                        f"{elem_id} child <{child.tag}> overrides dynamic stroke",
+                    )
+
 
 class LegacyGRFICSBridgeTests(unittest.TestCase):
     def test_archived_grfics_bridge_remains_importable(self):

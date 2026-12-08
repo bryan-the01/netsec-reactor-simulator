@@ -523,26 +523,26 @@ def build_pid_view() -> dict:
   <text x="38" y="65" fill="#94A3B8" font-family="Arial, sans-serif" font-size="12">OpenPLC 2-of-3 Sensor Voting  |  Linear Coolant Ramp (60–85 °C)  |  Design Flow 12.0 L/min</text>
 
   <!-- Annunciator Tiles -->
-  <g id="SHP_vote_badge" type="svg-ext-shapes">
-    <rect x="650" y="25" width="180" height="46" rx="7" fill="#065F46" stroke="#34D399" stroke-width="1.5"/>
+  <g id="SHP_vote_badge" type="svg-ext-shapes" fill="#065F46" stroke="#34D399">
+    <rect x="650" y="25" width="180" height="46" rx="7" stroke-width="1.5"/>
   </g>
   <text x="740" y="45" text-anchor="middle" fill="#F8FAFC" font-family="Arial, sans-serif" font-size="11" font-weight="bold" pointer-events="none">2-OF-3 VOTE CONSENSUS</text>
   <text x="740" y="61" text-anchor="middle" fill="#D1FAE5" font-family="Arial, sans-serif" font-size="10" pointer-events="none">GREEN = VALID | RED = FALLBACK</text>
 
-  <g id="SHP_alm_sensorfault" type="svg-ext-shapes">
-    <rect x="844" y="25" width="180" height="46" rx="7" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+  <g id="SHP_alm_sensorfault" type="svg-ext-shapes" fill="#1E293B" stroke="#334155">
+    <rect x="844" y="25" width="180" height="46" rx="7" stroke-width="1.5"/>
   </g>
   <text x="934" y="45" text-anchor="middle" fill="#F8FAFC" font-family="Arial, sans-serif" font-size="11" font-weight="bold" pointer-events="none">SENSOR OUTLIER / FDI</text>
   <text x="934" y="61" text-anchor="middle" fill="#CBD5E1" font-family="Arial, sans-serif" font-size="10" pointer-events="none">&gt; 5.0 °C PAIRWISE DELTA</text>
 
-  <g id="SHP_alm_lowflow" type="svg-ext-shapes">
-    <rect x="1038" y="25" width="180" height="46" rx="7" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+  <g id="SHP_alm_lowflow" type="svg-ext-shapes" fill="#1E293B" stroke="#334155">
+    <rect x="1038" y="25" width="180" height="46" rx="7" stroke-width="1.5"/>
   </g>
   <text x="1128" y="45" text-anchor="middle" fill="#F8FAFC" font-family="Arial, sans-serif" font-size="11" font-weight="bold" pointer-events="none">LOW COOLANT FLOW</text>
   <text x="1128" y="61" text-anchor="middle" fill="#CBD5E1" font-family="Arial, sans-serif" font-size="10" pointer-events="none">&lt; 50% TARGET FOR 3s</text>
 
-  <g id="SHP_alm_hightemp" type="svg-ext-shapes">
-    <rect x="1232" y="25" width="174" height="46" rx="7" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+  <g id="SHP_alm_hightemp" type="svg-ext-shapes" fill="#1E293B" stroke="#334155">
+    <rect x="1232" y="25" width="174" height="46" rx="7" stroke-width="1.5"/>
   </g>
   <text x="1319" y="45" text-anchor="middle" fill="#F8FAFC" font-family="Arial, sans-serif" font-size="11" font-weight="bold" pointer-events="none">HIGH TEMP ALARM</text>
   <text x="1319" y="61" text-anchor="middle" fill="#CBD5E1" font-family="Arial, sans-serif" font-size="10" pointer-events="none">VOTED TEMP &gt;= 90.0 °C</text>
@@ -577,22 +577,22 @@ def build_pid_view() -> dict:
   <text x="335" y="692" text-anchor="middle" fill="#7DD3FC" font-family="Arial, sans-serif" font-size="12" font-weight="bold">COLD SUPPLY LEG ──&gt;</text>
 
   <!-- Cooling Isolation Valve CV-101 on Cold Leg -->
-  <g id="SHP_valve_body" type="svg-ext-shapes">
-    <polygon points="222,642 252,660 222,678" fill="#16A34A" stroke="#86EFAC" stroke-width="2"/>
-    <polygon points="282,642 252,660 282,678" fill="#16A34A" stroke="#86EFAC" stroke-width="2"/>
+  <g id="SHP_valve_body" type="svg-ext-shapes" fill="#16A34A" stroke="#86EFAC">
+    <polygon points="222,642 252,660 222,678" stroke-width="2"/>
+    <polygon points="282,642 252,660 282,678" stroke-width="2"/>
     <line x1="252" y1="660" x2="252" y2="626" stroke="#CBD5E1" stroke-width="3"/>
     <rect x="236" y="616" width="32" height="10" rx="3" fill="#334155" stroke="#CBD5E1" stroke-width="1.5"/>
   </g>
   <text x="252" y="608" text-anchor="middle" fill="#E2E8F0" font-family="Arial, sans-serif" font-size="12" font-weight="bold">CV-101</text>
 
   <!-- Variable-Speed Coolant Pump P-101 on Cold Leg -->
-  <g id="SHP_pump_ring" type="svg-ext-shapes">
-    <circle cx="395" cy="660" r="34" fill="#0F3F3C" stroke="#2DD4BF" stroke-width="3"/>
+  <g id="SHP_pump_ring" type="svg-ext-shapes" fill="#0F3F3C" stroke="#2DD4BF">
+    <circle cx="395" cy="660" r="34" stroke-width="3"/>
   </g>
-  <g id="SHP_pump_impeller" type="svg-ext-shapes">
-    <line x1="373" y1="660" x2="417" y2="660" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
-    <line x1="395" y1="638" x2="395" y2="682" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="395" cy="660" r="7" fill="#38BDF8" stroke="#BAE6FD" stroke-width="1.5"/>
+  <g id="SHP_pump_impeller" type="svg-ext-shapes" fill="#38BDF8" stroke="#38BDF8">
+    <line x1="373" y1="660" x2="417" y2="660" stroke-width="4" stroke-linecap="round"/>
+    <line x1="395" y1="638" x2="395" y2="682" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="395" cy="660" r="7" stroke-width="1.5"/>
   </g>
   <text x="395" y="615" text-anchor="middle" fill="#E2E8F0" font-family="Arial, sans-serif" font-size="12" font-weight="bold">PUMP P-101</text>
 
@@ -613,8 +613,8 @@ def build_pid_view() -> dict:
 
   <!-- Reactor Vessel RV-101 -->
   <path d="M 480 300 Q 480 245 555 245 Q 630 245 630 300 L 630 565 Q 630 620 555 620 Q 480 620 480 565 Z" fill="url(#vesselSteel)" stroke="#94A3B8" stroke-width="3"/>
-  <g id="SHP_core_fluid" type="svg-ext-shapes">
-    <rect x="495" y="305" width="120" height="260" rx="14" fill="#0F766E" stroke="#2DD4BF" stroke-width="2"/>
+  <g id="SHP_core_fluid" type="svg-ext-shapes" fill="#0F766E" stroke="#2DD4BF">
+    <rect x="495" y="305" width="120" height="260" rx="14" stroke-width="2"/>
   </g>
   <!-- Core Fuel / Heater Element Graphic -->
   <rect x="515" y="370" width="14" height="145" rx="4" fill="#F59E0B" opacity="0.88"/>
@@ -668,8 +668,8 @@ def build_pid_view() -> dict:
 
   <!-- Sensor 1 Row -->
   <rect x="900" y="154" width="500" height="66" rx="8" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
-  <g id="SHP_s1_led" type="svg-ext-shapes">
-    <circle cx="928" cy="187" r="11" fill="#22C55E" stroke="#86EFAC" stroke-width="2"/>
+  <g id="SHP_s1_led" type="svg-ext-shapes" fill="#22C55E" stroke="#86EFAC">
+    <circle cx="928" cy="187" r="11" stroke-width="2"/>
   </g>
   <text x="952" y="182" fill="#F8FAFC" font-family="Arial, sans-serif" font-size="14" font-weight="bold">SENSOR 1 (TT-101)</text>
   <text x="952" y="201" fill="#64748B" font-family="Arial, sans-serif" font-size="11">Modbus HR %MW0  |  Reject Coil %QX0.5</text>
@@ -679,8 +679,8 @@ def build_pid_view() -> dict:
 
   <!-- Sensor 2 Row -->
   <rect x="900" y="232" width="500" height="66" rx="8" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
-  <g id="SHP_s2_led" type="svg-ext-shapes">
-    <circle cx="928" cy="265" r="11" fill="#22C55E" stroke="#86EFAC" stroke-width="2"/>
+  <g id="SHP_s2_led" type="svg-ext-shapes" fill="#22C55E" stroke="#86EFAC">
+    <circle cx="928" cy="265" r="11" stroke-width="2"/>
   </g>
   <text x="952" y="260" fill="#F8FAFC" font-family="Arial, sans-serif" font-size="14" font-weight="bold">SENSOR 2 (TT-102)</text>
   <text x="952" y="279" fill="#64748B" font-family="Arial, sans-serif" font-size="11">Modbus HR %MW1  |  Reject Coil %QX0.6</text>
@@ -690,11 +690,11 @@ def build_pid_view() -> dict:
 
   <!-- Sensor 3 Row -->
   <rect x="900" y="310" width="500" height="66" rx="8" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
-  <g id="SHP_s3_led" type="svg-ext-shapes">
-    <circle cx="928" cy="343" r="11" fill="#22C55E" stroke="#86EFAC" stroke-width="2"/>
+  <g id="SHP_s3_led" type="svg-ext-shapes" fill="#22C55E" stroke="#86EFAC">
+    <circle cx="928" cy="343" r="11" stroke-width="2"/>
   </g>
   <text x="952" y="338" fill="#F8FAFC" font-family="Arial, sans-serif" font-size="14" font-weight="bold">SENSOR 3 (TT-103 — DEFAULT FDI TARGET)</text>
-  <text x="952" y="357" fill="#64748B" font-family="Arial, sans-serif" font-size="11">Modbus HR %MW2  |  Reject Coil %QX0.7  (Green = Accepted, Red = Outlier)</text>
+  <text x="952" y="357" fill="#64748B" font-family="Arial, sans-serif" font-size="10">Modbus HR %MW2 | Coil %QX0.7 (Green = OK, Red = Outlier)</text>
   <g id="VAL_s3_temp" type="svg-ext-value">
     <text x="1380" y="350" text-anchor="end" fill="#FCA5A5" font-family="Arial, sans-serif" font-size="22" font-weight="bold">100.0 °C</text>
   </g>

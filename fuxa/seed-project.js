@@ -6,6 +6,7 @@
  */
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -13,6 +14,7 @@ const SERVER_DIR = '/usr/src/app/FUXA/server';
 const APPDATA_DIR = process.env.FUXA_APPDATA_DIR || path.join(SERVER_DIR, '_appdata');
 const SEED_FILE = process.env.FUXA_SEED_FILE || '/fuxa_seed/reactor.fuxap.json';
 const DB_FILE = path.join(APPDATA_DIR, 'project.fuxap.db');
+const HASH_FILE = path.join(APPDATA_DIR, 'project.fuxap.seed.sha256');
 const FORCE_SEED = ['1', 'true', 'yes', 'on'].includes(
     String(process.env.FUXA_FORCE_SEED || '').trim().toLowerCase()
 );
@@ -110,17 +112,22 @@ function buildSections(prjcontent) {
 async function main() {
     fs.mkdirSync(APPDATA_DIR, { recursive: true });
 
-    if (fs.existsSync(DB_FILE) && !FORCE_SEED) {
-        logger.info(`Existing project database found at ${DB_FILE}; preserving saved FUXA state.`);
-        return;
-    }
-
     if (!fs.existsSync(SEED_FILE)) {
         logger.warn(`Seed file ${SEED_FILE} not found; starting FUXA with default empty project.`);
         return;
     }
 
     const raw = fs.readFileSync(SEED_FILE, 'utf8');
+    const seedHash = crypto.createHash('sha256').update(raw, 'utf8').digest('hex');
+    const previousHash = fs.existsSync(HASH_FILE)
+        ? fs.readFileSync(HASH_FILE, 'utf8').trim()
+        : '';
+
+    if (fs.existsSync(DB_FILE) && !FORCE_SEED && previousHash === seedHash) {
+        logger.info(`Existing project database found at ${DB_FILE}; preserving saved FUXA state.`);
+        return;
+    }
+
     const project = applyEnvOverrides(JSON.parse(raw));
 
     await prjstorage.init({ workDir: APPDATA_DIR }, logger);
@@ -128,6 +135,7 @@ async function main() {
     const sections = buildSections(project);
     await prjstorage.setSections(sections);
     prjstorage.close();
+    fs.writeFileSync(HASH_FILE, `${seedHash}\n`, 'utf8');
     logger.info(`Seeded FUXA project (${sections.length} records) into ${DB_FILE}.`);
 }
 
