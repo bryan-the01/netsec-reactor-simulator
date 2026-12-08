@@ -1,15 +1,24 @@
 """Run the OpenPLC-controlled thermal simulation or offline flow comparisons."""
 
 import argparse
+from pathlib import Path
 import time
 
+import attack_control
 import config
 from data_logger import RunLog
 from reactor import Reactor
 from sensor_bank import SensorBank
 
 
-def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
+def simulate(
+    duration,
+    *,
+    plc=None,
+    fixed_speed=None,
+    attack_enabled=None,
+    control_state_path=None,
+):
     plant = Reactor(config.temperature)
     sensors = SensorBank(
         plant,
@@ -21,6 +30,12 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
     )
     mode = "live" if plc is not None else f"fixed_{fixed_speed}pct"
     elapsed = 0.0
+    heat_elapsed = 0.0
+    last_reset_nonce = (
+        attack_control.load_state(control_state_path)["reset_nonce"]
+        if control_state_path is not None
+        else None
+    )
     visualizer = None
     ready_reported = False
     print(f"{mode}: starting at {plant.temperature:.1f} C")
@@ -38,6 +53,18 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
             while elapsed < duration:
                 interval_started = time.monotonic()
                 dt = min(config.delta_time, duration - elapsed)
+                if control_state_path is not None:
+                    control_state = attack_control.load_state(control_state_path)
+                    if control_state["reset_nonce"] != last_reset_nonce:
+                        last_reset_nonce = control_state["reset_nonce"]
+                        plant.reset(config.temperature)
+                        heat_elapsed = 0.0
+                        print(
+                            f"live: thermal plant reset to {plant.temperature:.1f} C",
+                            flush=True,
+                        )
+                    sensors.apply_overrides(control_state["overrides"])
+
                 temperature_before = plant.temperature
                 flow_before = plant.flow_l_min
                 readings = sensors.read_all()
@@ -70,7 +97,7 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
                         outputs.rejected_sensor_3,
                     )
                     voted_temperature_c = outputs.voted_temperature_c
-                    if elapsed >= config.HEAT_STEP_TIME_S:
+                    if heat_elapsed >= config.HEAT_STEP_TIME_S:
                         heat_input_kw = config.INCREASED_HEAT_KW
 
                 plant.update(
@@ -81,6 +108,7 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
                     heat_input_kw=heat_input_kw,
                 )
                 elapsed += dt
+                heat_elapsed += dt
 
                 if visualizer is not None:
                     visualizer.sync_reactor_state(
@@ -169,6 +197,17 @@ def main():
         action="store_false",
         help="run with all three temperature sensors reporting honestly",
     )
+    parser.add_argument(
+        "--interactive-control",
+        action="store_true",
+        help="poll python/.attack_state.json for live attack and reset commands",
+    )
+    parser.add_argument(
+        "--control-file",
+        type=Path,
+        default=attack_control.DEFAULT_STATE_PATH,
+        help="path to interactive attack state JSON",
+    )
     parser.set_defaults(sensor_attack_enabled=config.SENSOR_ATTACK_ENABLED)
     args = parser.parse_args()
     if args.duration <= 0:
@@ -186,10 +225,16 @@ def main():
     else:
         from plc_module import PLCModule
 
+        control_path = args.control_file if args.interactive_control else None
+        if control_path is not None and not args.sensor_attack_enabled:
+            attack_control.save_state(
+                attack_control.default_state(), state_path=control_path
+            )
         simulate(
             args.duration,
             plc=PLCModule(),
             attack_enabled=args.sensor_attack_enabled,
+            control_state_path=control_path,
         )
 
 

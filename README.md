@@ -74,8 +74,33 @@ you intentionally want to delete that saved configuration.
 
 The launcher starts only the core Scada-LTS demonstration (`plc`, `hmi`,
 `router`, and `reactor-sim-demo`). Optional GRFICS 3D `simulation`, EWS, Kali,
-Caldera, Wazuh, and Zeek services are not started. The reactor bridge runs for
-one week by default, or until the stop launcher is used.
+Caldera, Wazuh, and Zeek services are not started. The reactor bridge runs in
+a clean baseline (`--no-sensor-attack --interactive-control`) for one week by
+default, or until the stop launcher is used.
+
+## Interactive Attack & Reset Console
+
+Once **Start Reactor Demo.cmd** reports ready, double-click
+**Launch Attack Console.cmd** to trigger repeatable cybersecurity scenarios
+against OpenPLC and watch Scada-LTS (`Reactor Control`) react in real time:
+
+| Key | Scenario | What happens in OpenPLC / Scada-LTS |
+|---|---|---|
+| `1` | Single-sensor spoof (`S3 -> 100.0 C`) | Sensor 3 turns `REJECTED (OUTLIER)`; `Voted Temp` stays accurate |
+| `2` | Loss of consensus (`S2 -> 55.0 C`, `S3 -> 100.0 C`) | `VOTE CONSENSUS` turns red `NO CONSENSUS`; pump locks to `100 %` fail-safe |
+| `3` | Coordinated 2-of-3 spoof (`S1 & S2 -> 40.0 C`) | PLC trusts the spoofed pair and cuts cooling to `0 %` while core heats |
+| `4` | External Modbus TCP flood | Runs `reactor-modbus-attacker` writing directly to `192.168.95.2:502` |
+| `0` | Stop attack | Stops external Modbus flood and restores honest sensors |
+| `R` | Full thermal reset | Stops attack, restores honest sensors, and resets tank to `70.0 C` / `20 kW` |
+
+You can also script the same transitions from a terminal for experiment runs:
+
+~~~powershell
+python .\python\attack_control.py set single-spoof
+python .\python\attack_control.py set no-consensus
+python .\python\attack_control.py set majority-spoof
+python .\python\attack_control.py reset
+~~~
 
 ### Startup checks and manual fallback
 
@@ -92,7 +117,7 @@ from the repository root:
 ~~~powershell
 docker compose -f docker-compose.grfics.yml build reactor-sim
 docker compose up -d plc hmi router
-docker compose -f docker-compose.grfics.yml run -d --rm --no-deps --name reactor-sim-demo -e PLC_IP=192.168.95.2 -e PLC_PORT=502 -e PLC_HOLDING_REGISTER_BASE=1024 -e GRFICS_ENABLED=false reactor-sim python main.py --duration 604800
+docker compose -f docker-compose.grfics.yml run -d --rm --no-deps --name reactor-sim-demo -e PLC_IP=192.168.95.2 -e PLC_PORT=502 -e PLC_HOLDING_REGISTER_BASE=1024 -e GRFICS_ENABLED=false reactor-sim python main.py --duration 604800 --no-sensor-attack --interactive-control
 ~~~
 
 If startup fails, read the final message in the command window. Useful checks
@@ -192,6 +217,7 @@ offsets and scaling. The Run point remains coil 40.
 | python/reactor.py | Coolant flow ramp and energy balance |
 | python/sensor_bank.py | Three sensor readings plus flow and inlet values |
 | python/main.py | Live PLC loop and fixed-speed comparison |
+| python/attack_control.py | Scenario state controller and CLI for live attacks/resets |
 | python/plc_module.py | Modbus sensor writes and PLC output reads |
 | python/grfics_bridge.py | Flow and temperature updates for GRFICSv3 |
 | python/data_logger.py | Timestamped CSV results |
@@ -203,4 +229,5 @@ offsets and scaling. The Run point remains coil 40.
 | docker-compose.grfics.yml | Reactor-simulator overlay for the GRFICS network |
 | python/Dockerfile | Local reactor image with pinned Python dependencies |
 | Start Reactor Demo.cmd | One-click Windows startup |
+| Launch Attack Console.cmd | Interactive attack and reset console for live demos |
 | Stop Reactor Demo.cmd | Safe Windows shutdown that preserves volumes |

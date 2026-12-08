@@ -10,6 +10,17 @@ class Reactor:
         self.flow_l_min = 0.0
         self.heat_removed_kw = 0.0
 
+    def reset(self, initial_temperature=None):
+        """Restore the plant to clean baseline temperature and zero flow."""
+        self.temperature = (
+            config.temperature
+            if initial_temperature is None
+            else initial_temperature
+        )
+        self.inlet_temperature = config.INLET_TEMPERATURE_C
+        self.flow_l_min = 0.0
+        self.heat_removed_kw = 0.0
+
     def update(
         self,
         cooling_active,

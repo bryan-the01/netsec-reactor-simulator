@@ -68,7 +68,25 @@ if ($commandName -eq "compose") {
     return
 }
 
+if ($commandName -eq "run") {
+    if ($argumentText.Contains("reactor-modbus-attacker") -and $env:FAKE_MODBUS_ATTACKER_STATE) {
+        [IO.File]::WriteAllText($env:FAKE_MODBUS_ATTACKER_STATE, "running")
+        Write-Output "fake-attacker-container-id"
+    }
+    return
+}
+
+if ($commandName -eq "stop") {
+    if ($argumentText.Contains("reactor-modbus-attacker") -and $env:FAKE_MODBUS_ATTACKER_STATE -and (Test-Path -LiteralPath $env:FAKE_MODBUS_ATTACKER_STATE)) {
+        Remove-Item -LiteralPath $env:FAKE_MODBUS_ATTACKER_STATE -Force
+    }
+    return
+}
+
 if ($commandName -eq "ps") {
+    if ($argumentText.Contains("reactor-modbus-attacker") -and $env:FAKE_MODBUS_ATTACKER_STATE -and (Test-Path -LiteralPath $env:FAKE_MODBUS_ATTACKER_STATE)) {
+        Write-Output "reactor-modbus-attacker"
+    }
     if ($argumentText.Contains("reactor-sim-demo") -and (Test-Path -LiteralPath $env:FAKE_DOCKER_STATE)) {
         if ($env:FAKE_REACTOR_DISAPPEAR_AFTER_REUSE) {
             if (-not (Test-Path -LiteralPath $env:FAKE_REACTOR_DISAPPEAR_AFTER_REUSE)) {

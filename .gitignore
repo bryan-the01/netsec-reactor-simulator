@@ -27,3 +27,6 @@ Thumbs.db
 
 # OpenPLC generated build files
 OpenPLC/build/
+
+# Interactive attack console runtime state
+python/.attack_state.json

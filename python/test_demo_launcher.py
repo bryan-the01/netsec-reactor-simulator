@@ -120,7 +120,7 @@ class DemoLauncherTests(unittest.TestCase):
             output,
         )
         self.assertIn("GRFICS_ENABLED=false", output)
-        self.assertIn("--duration 604800", output)
+        self.assertIn("--duration 604800 --no-sensor-attack --interactive-control", output)
         self.assertNotIn("pip install", output)
         self.assertNotIn("http://127.0.0.1/", output)
         self.assertIn("http://127.0.0.1:6081/views.shtm?viewXid=GV_REACTOR_DEMO", output)
@@ -131,6 +131,7 @@ class DemoLauncherTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         output = result.stdout + result.stderr
+        self.assertIn("docker stop reactor-modbus-attacker", output)
         self.assertIn("docker stop reactor-sim-demo", output)
         self.assertIn(
             "docker compose stop plc hmi router", output

@@ -9,6 +9,7 @@ $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $coreServices = @("plc", "hmi", "router")
 $demoContainer = "reactor-sim-demo"
+$attackerContainer = "reactor-modbus-attacker"
 $composeStopArguments = @("compose", "stop") + $coreServices
 
 function Invoke-Docker {
@@ -48,6 +49,7 @@ try {
 
     if ($DryRun) {
         Write-Host "DRY RUN - no Docker changes will be made."
+        Write-Host "docker stop $attackerContainer"
         Write-Host "docker stop $demoContainer"
         Write-Host ("docker " + ($composeStopArguments -join " "))
         Write-Host "Volumes are preserved."
@@ -59,6 +61,11 @@ try {
     }
     if (-not (Test-DockerEngine)) {
         throw "Docker Desktop is not running. Start Docker Desktop, then try again."
+    }
+
+    if (Test-ContainerRunning -ContainerName $attackerContainer) {
+        Write-Host "Stopping the external Modbus attacker..."
+        Invoke-Docker -Arguments @("stop", $attackerContainer)
     }
 
     if (Test-ContainerRunning -ContainerName $demoContainer) {

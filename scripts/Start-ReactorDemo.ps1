@@ -36,7 +36,8 @@ $reactorArguments = @(
     "-e", "PLC_PORT=502",
     "-e", "PLC_HOLDING_REGISTER_BASE=1024",
     "-e", "GRFICS_ENABLED=false",
-    "reactor-sim", "python", "main.py", "--duration", "$SimulationDurationSeconds"
+    "reactor-sim", "python", "main.py", "--duration", "$SimulationDurationSeconds",
+    "--no-sensor-attack", "--interactive-control"
 )
 
 function Format-DockerCommand {
@@ -367,6 +368,7 @@ try {
     Write-Host "Reactor demo is ready."
     Write-Host "Scada-LTS: $($pages[0])"
     Write-Host "OpenPLC: $($pages[1])"
+    Write-Host "Attack Console: Launch Attack Console.cmd"
     exit 0
 }
 catch {

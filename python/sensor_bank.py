@@ -36,6 +36,15 @@ class SensorBank:
             for sensor_id in (1, 2, 3)
         )
 
+    def apply_overrides(self, overrides=None):
+        """Update per-sensor fixed overrides without recreating the bank."""
+        mapping = overrides or {}
+        for index, sensor in enumerate(self.sensors, start=1):
+            value = mapping.get(index)
+            sensor.fixed_reported_temperature = (
+                None if value is None else float(value)
+            )
+
     def read_all(self):
         return PlantReadings(
             temperatures_x10=tuple(
