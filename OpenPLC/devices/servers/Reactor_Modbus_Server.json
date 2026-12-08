@@ -6,17 +6,17 @@
     "transports": [
       "tcp"
     ],
-    "networkInterface": "127.0.0.1",
+    "networkInterface": "0.0.0.0",
     "port": 502,
     "bufferMapping": {
       "holdingRegisters": {
-        "qwCount": 110,
-        "mwCount": 7,
+        "qwCount": 0,
+        "mwCount": 10,
         "mdCount": 0,
         "mlCount": 0
       },
       "coils": {
-        "qxBits": 41,
+        "qxBits": 16,
         "mxBits": 0
       },
       "discreteInputs": {

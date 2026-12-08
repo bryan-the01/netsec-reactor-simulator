@@ -1,14 +1,15 @@
 import os
+from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
-from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 
-def run_launcher(filename: str) -> subprocess.CompletedProcess[str]:
+def run_windows_launcher(filename: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["cmd.exe", "/d", "/c", "call", filename, "-DryRun"],
         cwd=REPOSITORY_ROOT,
@@ -19,40 +20,65 @@ def run_launcher(filename: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+@unittest.skipUnless(shutil.which("bash"), "Bash is required for shell launcher tests")
+class ShellDemoLauncherTests(unittest.TestCase):
+    def test_start_shell_launcher_describes_fuxa_stack_in_dry_run(self):
+        result = subprocess.run(
+            ["bash", str(REPOSITORY_ROOT / "scripts" / "start-reactor-demo.sh"), "--dry-run"],
+            cwd=REPOSITORY_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn("docker compose up -d --build openplc fuxa reactor-sim", output)
+        self.assertIn("http://localhost:1881/home", output)
+        self.assertIn("http://localhost:8082/", output)
+
+    def test_stop_shell_launcher_preserves_volumes_in_dry_run(self):
+        result = subprocess.run(
+            ["bash", str(REPOSITORY_ROOT / "scripts" / "stop-reactor-demo.sh"), "--dry-run"],
+            cwd=REPOSITORY_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn("docker compose stop reactor-sim fuxa openplc", output)
+        self.assertIn("Volumes are preserved", output)
+
+
 @unittest.skipUnless(os.name == "nt", "Windows CMD launchers require Windows")
-class DemoLauncherTests(unittest.TestCase):
+class WindowsDemoLauncherTests(unittest.TestCase):
     def test_start_launcher_describes_complete_demo_without_side_effects(self):
-        result = run_launcher("Start Reactor Demo.cmd")
+        result = run_windows_launcher("Start Reactor Demo.cmd")
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         output = result.stdout + result.stderr
         self.assertIn(
-            "docker compose up -d simulation plc hmi router", output
+            "docker compose up -d --build openplc fuxa reactor-sim", output
         )
-        self.assertIn("netsec-reactor-sim:local", output)
-        self.assertIn(
-            "docker compose -f docker-compose.grfics.yml build reactor-sim",
-            output,
-        )
-        self.assertIn("reactor-sim-demo", output)
-        self.assertIn("--duration 604800", output)
-        self.assertNotIn("pip install", output)
-        self.assertIn("http://127.0.0.1/", output)
-        self.assertIn("http://127.0.0.1:6081/views.shtm#/", output)
+        self.assertIn("SIMULATION_DURATION_S=604800", output)
+        self.assertIn("http://localhost:1881/home", output)
         self.assertIn("http://localhost:8082/", output)
 
     def test_stop_launcher_stops_only_demo_and_preserves_volumes(self):
-        result = run_launcher("Stop Reactor Demo.cmd")
+        result = run_windows_launcher("Stop Reactor Demo.cmd")
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         output = result.stdout + result.stderr
-        self.assertIn("docker stop reactor-sim-demo", output)
         self.assertIn(
-            "docker compose stop simulation plc hmi router", output
+            "docker compose stop reactor-sim fuxa openplc", output
         )
         self.assertIn("Volumes are preserved", output)
 
-    def test_start_script_handles_demo_container_not_existing_yet(self):
+    def test_start_script_starts_fuxa_and_reactor_sim(self):
         fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"
         with tempfile.TemporaryDirectory() as temporary_directory:
             environment = os.environ.copy()
@@ -83,118 +109,8 @@ class DemoLauncherTests(unittest.TestCase):
             )
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("Starting the reactor bridge", result.stdout)
+        self.assertIn("Starting OpenPLC, FUXA SCADA, and the reactor simulator", result.stdout)
         self.assertIn("Reactor demo is ready", result.stdout)
-
-    def test_start_script_builds_missing_reactor_image_only_once(self):
-        fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            temporary_path = Path(temporary_directory)
-            image_state = temporary_path / "reactor-image.txt"
-            build_log = temporary_path / "image-builds.txt"
-            environment = os.environ.copy()
-            environment["PATH"] = str(fixture_directory) + os.pathsep + environment["PATH"]
-            environment["FAKE_DOCKER_STATE"] = str(
-                temporary_path / "reactor-running.txt"
-            )
-            environment["FAKE_DOCKER_IMAGE_STATE"] = str(image_state)
-            environment["FAKE_DOCKER_BUILD_LOG"] = str(build_log)
-
-            command = [
-                "powershell.exe",
-                "-NoLogo",
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                str(REPOSITORY_ROOT / "scripts" / "Start-ReactorDemo.ps1"),
-                "-SkipOpen",
-                "-SimulationDurationSeconds",
-                "60",
-            ]
-            first_result = subprocess.run(
-                command,
-                cwd=REPOSITORY_ROOT,
-                env=environment,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            second_result = subprocess.run(
-                command,
-                cwd=REPOSITORY_ROOT,
-                env=environment,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            build_count = (
-                len(build_log.read_text(encoding="utf-8").splitlines())
-                if build_log.exists()
-                else 0
-            )
-
-        first_output = first_result.stdout + first_result.stderr
-        second_output = second_result.stdout + second_result.stderr
-        self.assertEqual(first_result.returncode, 0, first_output)
-        self.assertEqual(second_result.returncode, 0, second_output)
-        self.assertEqual(build_count, 1, first_output + second_output)
-        self.assertIn("Building the local reactor image", first_output)
-        self.assertNotIn("Building the local reactor image", second_output)
-
-    def test_image_build_failure_stops_before_core_services_start(self):
-        fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            temporary_path = Path(temporary_directory)
-            command_log = temporary_path / "docker-commands.txt"
-            environment = os.environ.copy()
-            environment["PATH"] = str(fixture_directory) + os.pathsep + environment["PATH"]
-            environment["FAKE_DOCKER_STATE"] = str(
-                temporary_path / "reactor-running.txt"
-            )
-            environment["FAKE_DOCKER_IMAGE_STATE"] = str(
-                temporary_path / "reactor-image.txt"
-            )
-            environment["FAKE_DOCKER_BUILD_FAIL"] = "1"
-            environment["FAKE_DOCKER_COMMAND_LOG"] = str(command_log)
-
-            result = subprocess.run(
-                [
-                    "powershell.exe",
-                    "-NoLogo",
-                    "-NoProfile",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-File",
-                    str(REPOSITORY_ROOT / "scripts" / "Start-ReactorDemo.ps1"),
-                    "-SkipOpen",
-                    "-SimulationDurationSeconds",
-                    "60",
-                ],
-                cwd=REPOSITORY_ROOT,
-                env=environment,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            commands = (
-                command_log.read_text(encoding="utf-8")
-                if command_log.exists()
-                else ""
-            )
-
-        output = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 1, output)
-        self.assertIn("Docker command failed", " ".join(output.split()))
-        self.assertIn(
-            "compose -f docker-compose.grfics.yml build reactor-sim",
-            commands,
-        )
-        self.assertNotIn("compose up", commands)
-        self.assertNotIn("compose -f docker-compose.grfics.yml run", commands)
 
     def test_stopped_docker_engine_starts_through_desktop_cli(self):
         fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"
@@ -238,7 +154,7 @@ class DemoLauncherTests(unittest.TestCase):
         self.assertIn("Starting Docker Desktop", output)
         self.assertIn("Reactor demo is ready", output)
 
-    def test_running_bridge_is_still_checked_for_readiness(self):
+    def test_running_simulator_is_checked_for_readiness(self):
         fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"
         with tempfile.TemporaryDirectory() as temporary_directory:
             state_path = Path(temporary_directory) / "reactor-running.txt"
@@ -272,7 +188,7 @@ class DemoLauncherTests(unittest.TestCase):
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 1, output)
         self.assertIn(
-            "reactor bridge stopped during startup",
+            "reactor simulator stopped during startup",
             " ".join(output.lower().split()),
         )
 

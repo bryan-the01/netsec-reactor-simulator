@@ -1,7 +1,8 @@
-"""Unit tests for the Modbus boundary used by the simulator tools."""
+"""Unit tests for the Modbus boundary, FUXA SCADA project, and simulator tools."""
 
 from contextlib import redirect_stdout
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -9,12 +10,17 @@ import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 
+import config
 import main as simulator_main
-from grfics_bridge import GRFICSVisualizerBridge
 from plc_module import PLCModule
 from reactor import Reactor
 from sensor_bank import PlantReadings, SensorBank
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+LEGACY_GRFICS_DIR = REPO_ROOT / "legacy" / "grfics"
+FUXA_DIR = REPO_ROOT / "fuxa"
 
 
 class _SuccessfulResponse:
@@ -27,10 +33,17 @@ class _SuccessfulResponse:
         return False
 
 
+class _ErrorResponse:
+    @staticmethod
+    def isError():
+        return True
+
+
 class _RecordingClient:
-    def __init__(self):
+    def __init__(self, *, fail_block_writes=False):
         self.register_writes = []
         self.register_block_writes = []
+        self.fail_block_writes = fail_block_writes
 
     def write_register(self, **kwargs):
         self.register_writes.append(kwargs)
@@ -38,6 +51,8 @@ class _RecordingClient:
 
     def write_registers(self, **kwargs):
         self.register_block_writes.append(kwargs)
+        if self.fail_block_writes:
+            return _ErrorResponse()
         return _SuccessfulResponse()
 
 
@@ -65,6 +80,49 @@ class PLCModuleTests(unittest.TestCase):
                 }
             ],
         )
+
+    def test_write_telemetry_mirrors_plant_and_heat_registers(self):
+        plc = PLCModule()
+        client = _RecordingClient()
+        plc.client = client
+
+        plc.write_telemetry(
+            plant_temperature_c=70.14,
+            heat_input_kw=20.0,
+            heat_removed_kw=9.41,
+        )
+
+        self.assertEqual(
+            client.register_block_writes,
+            [
+                {
+                    "address": config.PLANT_TEMPERATURE_REGISTER,
+                    "values": [701, 200, 94],
+                    "device_id": 1,
+                }
+            ],
+        )
+
+    def test_write_telemetry_degrades_gracefully_on_7_register_server(self):
+        plc = PLCModule()
+        client = _RecordingClient(fail_block_writes=True)
+        plc.client = client
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            plc.write_telemetry(
+                plant_temperature_c=70.0,
+                heat_input_kw=20.0,
+                heat_removed_kw=0.0,
+            )
+            plc.write_telemetry(
+                plant_temperature_c=71.0,
+                heat_input_kw=20.0,
+                heat_removed_kw=5.0,
+            )
+
+        self.assertEqual(len(client.register_block_writes), 1)
+        self.assertIn("%MW7..%MW9", output.getvalue())
 
     def test_write_sensor_temperature_targets_selected_sensor_register(self):
         plc = PLCModule()
@@ -119,8 +177,82 @@ class ReactorTests(unittest.TestCase):
         self.assertEqual(plant.temperature, 70.0)
 
 
-class GRFICSBridgeTests(unittest.TestCase):
-    def test_half_scale_state_maps_to_half_scale_registers(self):
+class FUXAProjectTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        project_path = FUXA_DIR / "reactor.fuxap.json"
+        cls.project = json.loads(project_path.read_text(encoding="utf-8"))
+
+    def test_openplc_device_maps_all_reactor_holding_registers_and_coils(self):
+        device = self.project["devices"]["d_openplc_reactor"]
+        self.assertEqual(device["type"], "ModbusTCP")
+        self.assertEqual(device["property"]["address"], "openplc:502")
+        tags = device["tags"]
+
+        # FUXA ModbusTCP uses 1-based addresses; OpenPLC v3 %MW0 is 0-based 1024 -> 1025.
+        expected_holding = {
+            "t_sensor1_temp": ("1025", 10),
+            "t_sensor2_temp": ("1026", 10),
+            "t_sensor3_temp": ("1027", 10),
+            "t_coolant_flow": ("1028", 10),
+            "t_inlet_temp": ("1029", 10),
+            "t_voted_temp": ("1030", 10),
+            "t_pump_speed": ("1031", 1),
+            "t_plant_temp": ("1032", 10),
+            "t_heat_input": ("1033", 10),
+            "t_heat_removed": ("1034", 10),
+        }
+        for tag_id, (addr, divisor) in expected_holding.items():
+            self.assertIn(tag_id, tags)
+            self.assertEqual(tags[tag_id]["memaddress"], "400000")
+            self.assertEqual(tags[tag_id]["address"], addr)
+            self.assertEqual(tags[tag_id]["divisor"], divisor)
+
+        expected_coils = {
+            "t_cooling_on": "1",
+            "t_high_temp_alarm": "2",
+            "t_valve_open": "3",
+            "t_low_flow_alarm": "4",
+            "t_vote_valid": "5",
+            "t_sensor1_rejected": "6",
+            "t_sensor2_rejected": "7",
+            "t_sensor3_rejected": "8",
+            "t_sensor_fault": "9",
+        }
+        for tag_id, addr in expected_coils.items():
+            self.assertIn(tag_id, tags)
+            self.assertEqual(tags[tag_id]["memaddress"], "000000")
+            self.assertEqual(tags[tag_id]["address"], addr)
+            self.assertEqual(tags[tag_id]["type"], "Bool")
+
+    def test_views_contain_valid_svg_and_bound_items(self):
+        tags = self.project["devices"]["d_openplc_reactor"]["tags"]
+        charts = {chart["id"] for chart in self.project["charts"]}
+        views = self.project["hmi"]["views"]
+        self.assertGreaterEqual(len(views), 2)
+
+        for view in views:
+            root = ET.fromstring(view["svgcontent"])
+            svg_ids = {
+                elem.attrib["id"]
+                for elem in root.iter()
+                if "id" in elem.attrib
+            }
+            for item_id, item in view["items"].items():
+                self.assertIn(item_id, svg_ids)
+                if item["type"] == "svg-ext-html_chart":
+                    self.assertIn(item["property"]["id"], charts)
+                    self.assertIn(f"D-{item_id}", svg_ids)
+                else:
+                    self.assertIn(item["property"]["variableId"], tags)
+
+
+class LegacyGRFICSBridgeTests(unittest.TestCase):
+    def test_archived_grfics_bridge_remains_importable(self):
+        if str(LEGACY_GRFICS_DIR) not in sys.path:
+            sys.path.insert(0, str(LEGACY_GRFICS_DIR))
+        from grfics_bridge import GRFICSVisualizerBridge
+
         cooling_client = _RecordingClient()
         purge_client = _RecordingClient()
         bridge = GRFICSVisualizerBridge()
@@ -236,7 +368,8 @@ class CommandModuleTests(unittest.TestCase):
                     "import config; print("
                     "config.TEMPERATURE_REGISTER_START, "
                     "config.VOTED_TEMPERATURE_REGISTER, "
-                    "config.PUMP_SPEED_REGISTER)"
+                    "config.PUMP_SPEED_REGISTER, "
+                    "config.PLANT_TEMPERATURE_REGISTER)"
                 ),
             ],
             cwd=Path(__file__).resolve().parent,
@@ -247,7 +380,7 @@ class CommandModuleTests(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "1024 1029 1030")
+        self.assertEqual(result.stdout.strip(), "1024 1029 1030 1031")
 
 
 if __name__ == "__main__":

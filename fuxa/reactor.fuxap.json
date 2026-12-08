@@ -1,0 +1,1752 @@
+{
+  "version": "1.02",
+  "server": {
+    "id": "0",
+    "name": "FUXA Server",
+    "type": "FuxaServer",
+    "property": {}
+  },
+  "devices": {
+    "d_openplc_reactor": {
+      "id": "d_openplc_reactor",
+      "name": "OpenPLC_Reactor",
+      "enabled": true,
+      "type": "ModbusTCP",
+      "polling": 500,
+      "property": {
+        "address": "openplc:502",
+        "slaveid": "1",
+        "connectionOption": "TcpPort",
+        "delay": 10,
+        "timeout": 2000,
+        "forceFC16": false
+      },
+      "tags": {
+        "t_sensor1_temp": {
+          "id": "t_sensor1_temp",
+          "name": "Sensor_1_Temp_C",
+          "label": "Sensor_1_Temp_C",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1025",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Sensor 1 reported temperature (°C)"
+        },
+        "t_sensor2_temp": {
+          "id": "t_sensor2_temp",
+          "name": "Sensor_2_Temp_C",
+          "label": "Sensor_2_Temp_C",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1026",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Sensor 2 reported temperature (°C)"
+        },
+        "t_sensor3_temp": {
+          "id": "t_sensor3_temp",
+          "name": "Sensor_3_Temp_C",
+          "label": "Sensor_3_Temp_C",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1027",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Sensor 3 reported temperature (°C)"
+        },
+        "t_coolant_flow": {
+          "id": "t_coolant_flow",
+          "name": "Coolant_Flow_L_Min",
+          "label": "Coolant_Flow_L_Min",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1028",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Measured coolant loop flow (L/min)"
+        },
+        "t_inlet_temp": {
+          "id": "t_inlet_temp",
+          "name": "Coolant_Inlet_Temp_C",
+          "label": "Coolant_Inlet_Temp_C",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1029",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Coolant inlet temperature (°C)"
+        },
+        "t_voted_temp": {
+          "id": "t_voted_temp",
+          "name": "Voted_Temp_C",
+          "label": "Voted_Temp_C",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1030",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "OpenPLC 2-of-3 voted temperature (°C)"
+        },
+        "t_pump_speed": {
+          "id": "t_pump_speed",
+          "name": "Pump_Speed_Pct",
+          "label": "Pump_Speed_Pct",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1031",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "OpenPLC requested coolant pump speed (%)"
+        },
+        "t_plant_temp": {
+          "id": "t_plant_temp",
+          "name": "Actual_Plant_Temp_C",
+          "label": "Actual_Plant_Temp_C",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1032",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Simulated true mixed coolant temperature (°C)"
+        },
+        "t_heat_input": {
+          "id": "t_heat_input",
+          "name": "Heat_Input_kW",
+          "label": "Heat_Input_kW",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1033",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Reactor thermal heat input (kW)"
+        },
+        "t_heat_removed": {
+          "id": "t_heat_removed",
+          "name": "Heat_Removed_kW",
+          "label": "Heat_Removed_kW",
+          "type": "Int16",
+          "memaddress": "400000",
+          "address": "1034",
+          "divisor": 10,
+          "format": 1,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 5,
+            "restored": false
+          },
+          "description": "Coolant loop heat removed (kW)"
+        },
+        "t_cooling_on": {
+          "id": "t_cooling_on",
+          "name": "Cooling_ON",
+          "label": "Cooling_ON",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "1",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "PLC cooling enable command (%QX0.0)"
+        },
+        "t_high_temp_alarm": {
+          "id": "t_high_temp_alarm",
+          "name": "High_Temp_Alarm",
+          "label": "High_Temp_Alarm",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "2",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "High temperature alarm >= 90 °C (%QX0.1)"
+        },
+        "t_valve_open": {
+          "id": "t_valve_open",
+          "name": "Cooling_Valve_Open",
+          "label": "Cooling_Valve_Open",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "3",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "Cooling isolation valve open (%QX0.2)"
+        },
+        "t_low_flow_alarm": {
+          "id": "t_low_flow_alarm",
+          "name": "Low_Flow_Alarm",
+          "label": "Low_Flow_Alarm",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "4",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "Low coolant flow alarm after 3 s (%QX0.3)"
+        },
+        "t_vote_valid": {
+          "id": "t_vote_valid",
+          "name": "Sensor_Vote_Valid",
+          "label": "Sensor_Vote_Valid",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "5",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "2-of-3 temperature sensor vote valid (%QX0.4)"
+        },
+        "t_sensor1_rejected": {
+          "id": "t_sensor1_rejected",
+          "name": "Sensor_1_Rejected",
+          "label": "Sensor_1_Rejected",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "6",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "Sensor 1 rejected by voting logic (%QX0.5)"
+        },
+        "t_sensor2_rejected": {
+          "id": "t_sensor2_rejected",
+          "name": "Sensor_2_Rejected",
+          "label": "Sensor_2_Rejected",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "7",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "Sensor 2 rejected by voting logic (%QX0.6)"
+        },
+        "t_sensor3_rejected": {
+          "id": "t_sensor3_rejected",
+          "name": "Sensor_3_Rejected",
+          "label": "Sensor_3_Rejected",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "8",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "Sensor 3 rejected by voting logic (%QX0.7)"
+        },
+        "t_sensor_fault": {
+          "id": "t_sensor_fault",
+          "name": "Sensor_Fault_Active",
+          "label": "Sensor_Fault_Active",
+          "type": "Bool",
+          "memaddress": "000000",
+          "address": "9",
+          "divisor": 1,
+          "format": 0,
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 10,
+            "restored": false
+          },
+          "description": "One or more sensors rejected or vote unavailable (%QX1.0)"
+        }
+      }
+    }
+  },
+  "hmi": {
+    "layout": {
+      "autoresize": true,
+      "start": "v_reactor_pid",
+      "navigation": {
+        "mode": "over",
+        "type": "inline",
+        "bkcolor": "#111827",
+        "fgcolor": "#F8FAFC",
+        "logo": false,
+        "items": [
+          {
+            "id": "nav_pid",
+            "text": "Reactor P&ID",
+            "view": "v_reactor_pid",
+            "icon": "Memory",
+            "link": "",
+            "image": ""
+          },
+          {
+            "id": "nav_trends",
+            "text": "Thermal Trends",
+            "view": "v_thermal_trends",
+            "icon": "ShowChart",
+            "link": "",
+            "image": ""
+          }
+        ]
+      },
+      "header": {
+        "title": "Reactor Thermal Control SCADA",
+        "alarms": "fix",
+        "infos": "hide",
+        "bkcolor": "#0F172A",
+        "fgcolor": "#F8FAFC",
+        "height": 44,
+        "buttonHeight": 34,
+        "fontSize": 14,
+        "items": [],
+        "itemsAnchor": "left",
+        "loginInfo": "nothing",
+        "language": "nothing"
+      },
+      "showdev": true,
+      "zoom": "autoresize",
+      "inputdialog": "false",
+      "hidenavigation": false,
+      "theme": "",
+      "loginonstart": false,
+      "loginoverlaycolor": "none",
+      "show_connection_error": true,
+      "customStyles": ""
+    },
+    "views": [
+      {
+        "id": "v_reactor_pid",
+        "name": "Reactor P&ID",
+        "type": "svg",
+        "profile": {
+          "width": 1440,
+          "height": 860,
+          "bkcolor": "#0B1120",
+          "margin": 0,
+          "align": "topCenter",
+          "gridType": "Fixed",
+          "viewRenderDelay": 0
+        },
+        "items": {
+          "SHP_vote_badge": {
+            "id": "SHP_vote_badge",
+            "name": "vote_consensus_badge",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_vote_valid",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#991B1B",
+                  "stroke": "#F87171"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#065F46",
+                  "stroke": "#34D399"
+                }
+              ],
+              "actions": [
+                {
+                  "variableId": "t_vote_valid",
+                  "bitmask": null,
+                  "range": {
+                    "min": 0,
+                    "max": 0
+                  },
+                  "type": "blink",
+                  "options": {
+                    "fillA": "#DC2626",
+                    "fillB": "#7F1D1D",
+                    "strokeA": "#FCA5A5",
+                    "strokeB": "#EF4444",
+                    "interval": 700
+                  }
+                }
+              ],
+              "events": []
+            }
+          },
+          "SHP_alm_hightemp": {
+            "id": "SHP_alm_hightemp",
+            "name": "high_temp_annunciator",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_high_temp_alarm",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#1E293B",
+                  "stroke": "#334155"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#DC2626",
+                  "stroke": "#FCA5A5"
+                }
+              ],
+              "actions": [
+                {
+                  "variableId": "t_high_temp_alarm",
+                  "bitmask": null,
+                  "range": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "type": "blink",
+                  "options": {
+                    "fillA": "#DC2626",
+                    "fillB": "#7F1D1D",
+                    "strokeA": "#FCA5A5",
+                    "strokeB": "#F87171",
+                    "interval": 500
+                  }
+                }
+              ],
+              "events": []
+            }
+          },
+          "SHP_alm_lowflow": {
+            "id": "SHP_alm_lowflow",
+            "name": "low_flow_annunciator",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_low_flow_alarm",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#1E293B",
+                  "stroke": "#334155"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#D97706",
+                  "stroke": "#FDE68A"
+                }
+              ],
+              "actions": [
+                {
+                  "variableId": "t_low_flow_alarm",
+                  "bitmask": null,
+                  "range": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "type": "blink",
+                  "options": {
+                    "fillA": "#D97706",
+                    "fillB": "#78350F",
+                    "strokeA": "#FDE68A",
+                    "strokeB": "#F59E0B",
+                    "interval": 600
+                  }
+                }
+              ],
+              "events": []
+            }
+          },
+          "SHP_alm_sensorfault": {
+            "id": "SHP_alm_sensorfault",
+            "name": "sensor_fault_annunciator",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_sensor_fault",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#1E293B",
+                  "stroke": "#334155"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#B45309",
+                  "stroke": "#FBBF24"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "SHP_core_fluid": {
+            "id": "SHP_core_fluid",
+            "name": "reactor_core_fluid",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_plant_temp",
+              "ranges": [
+                {
+                  "min": -50,
+                  "max": 64.9,
+                  "color": "#0369A1",
+                  "stroke": "#38BDF8"
+                },
+                {
+                  "min": 65.0,
+                  "max": 79.9,
+                  "color": "#0F766E",
+                  "stroke": "#2DD4BF"
+                },
+                {
+                  "min": 80.0,
+                  "max": 89.9,
+                  "color": "#C2410C",
+                  "stroke": "#FB923C"
+                },
+                {
+                  "min": 90.0,
+                  "max": 250.0,
+                  "color": "#B91C1C",
+                  "stroke": "#F87171"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "PIE_cold": {
+            "id": "PIE_cold",
+            "name": "cold_leg_pipe",
+            "type": "svg-ext-pipe",
+            "label": "Pipe",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_cooling_on",
+              "options": {
+                "pipe": "#1E3A5F",
+                "content": "#38BDF8"
+              },
+              "actions": [
+                {
+                  "variableId": "t_cooling_on",
+                  "bitmask": null,
+                  "range": {
+                    "min": 0,
+                    "max": 0
+                  },
+                  "type": "hidecontent",
+                  "options": {}
+                },
+                {
+                  "variableId": "t_cooling_on",
+                  "bitmask": null,
+                  "range": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "type": "clockwise",
+                  "options": {}
+                }
+              ]
+            }
+          },
+          "PIE_hot": {
+            "id": "PIE_hot",
+            "name": "hot_leg_pipe",
+            "type": "svg-ext-pipe",
+            "label": "Pipe",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_cooling_on",
+              "options": {
+                "pipe": "#4C1D24",
+                "content": "#FB923C"
+              },
+              "actions": [
+                {
+                  "variableId": "t_cooling_on",
+                  "bitmask": null,
+                  "range": {
+                    "min": 0,
+                    "max": 0
+                  },
+                  "type": "hidecontent",
+                  "options": {}
+                },
+                {
+                  "variableId": "t_cooling_on",
+                  "bitmask": null,
+                  "range": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "type": "clockwise",
+                  "options": {}
+                }
+              ]
+            }
+          },
+          "SHP_valve_body": {
+            "id": "SHP_valve_body",
+            "name": "cooling_valve_symbol",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_valve_open",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#475569",
+                  "stroke": "#94A3B8"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#16A34A",
+                  "stroke": "#86EFAC"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "SHP_pump_ring": {
+            "id": "SHP_pump_ring",
+            "name": "coolant_pump_housing",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_cooling_on",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#1E293B",
+                  "stroke": "#64748B"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#0F3F3C",
+                  "stroke": "#2DD4BF"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "SHP_pump_impeller": {
+            "id": "SHP_pump_impeller",
+            "name": "coolant_pump_impeller",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_cooling_on",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#64748B",
+                  "stroke": "#94A3B8"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#38BDF8",
+                  "stroke": "#BAE6FD"
+                }
+              ],
+              "actions": [
+                {
+                  "variableId": "t_cooling_on",
+                  "bitmask": null,
+                  "range": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "type": "clockwise",
+                  "options": {}
+                },
+                {
+                  "variableId": "t_cooling_on",
+                  "bitmask": null,
+                  "range": {
+                    "min": 0,
+                    "max": 0
+                  },
+                  "type": "stop",
+                  "options": {}
+                }
+              ],
+              "events": []
+            }
+          },
+          "SHP_s1_led": {
+            "id": "SHP_s1_led",
+            "name": "sensor_1_status_led",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_sensor1_rejected",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#22C55E",
+                  "stroke": "#86EFAC"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#EF4444",
+                  "stroke": "#FCA5A5"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "SHP_s2_led": {
+            "id": "SHP_s2_led",
+            "name": "sensor_2_status_led",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_sensor2_rejected",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#22C55E",
+                  "stroke": "#86EFAC"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#EF4444",
+                  "stroke": "#FCA5A5"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "SHP_s3_led": {
+            "id": "SHP_s3_led",
+            "name": "sensor_3_status_led",
+            "type": "svg-ext-shapes",
+            "label": "Shapes",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_sensor3_rejected",
+              "ranges": [
+                {
+                  "min": 0,
+                  "max": 0,
+                  "color": "#22C55E",
+                  "stroke": "#86EFAC"
+                },
+                {
+                  "min": 1,
+                  "max": 1,
+                  "color": "#EF4444",
+                  "stroke": "#FCA5A5"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "GXP_core_temp": {
+            "id": "GXP_core_temp",
+            "name": "core_temp_bar",
+            "type": "svg-ext-gauge_progress",
+            "label": "HtmlProgress",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_voted_temp",
+              "ranges": [
+                {
+                  "type": 5,
+                  "min": 0,
+                  "max": 120,
+                  "style": [
+                    false,
+                    false
+                  ],
+                  "color": "#F97316",
+                  "stroke": "none",
+                  "text": "°C"
+                }
+              ]
+            }
+          },
+          "GXP_pump_speed": {
+            "id": "GXP_pump_speed",
+            "name": "pump_speed_bar",
+            "type": "svg-ext-gauge_progress",
+            "label": "HtmlProgress",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_pump_speed",
+              "ranges": [
+                {
+                  "type": 5,
+                  "min": 0,
+                  "max": 100,
+                  "style": [
+                    false,
+                    false
+                  ],
+                  "color": "#38BDF8",
+                  "stroke": "none",
+                  "text": "%"
+                }
+              ]
+            }
+          },
+          "GXP_flow_rate": {
+            "id": "GXP_flow_rate",
+            "name": "coolant_flow_bar",
+            "type": "svg-ext-gauge_progress",
+            "label": "HtmlProgress",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_coolant_flow",
+              "ranges": [
+                {
+                  "type": 5,
+                  "min": 0,
+                  "max": 12,
+                  "style": [
+                    false,
+                    false
+                  ],
+                  "color": "#2DD4BF",
+                  "stroke": "none",
+                  "text": "L/min"
+                }
+              ]
+            }
+          },
+          "VAL_voted_temp": {
+            "id": "VAL_voted_temp",
+            "name": "voted_temp_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_voted_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [
+                {
+                  "variableId": "t_high_temp_alarm",
+                  "bitmask": null,
+                  "range": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "type": "blink",
+                  "options": {
+                    "fillA": "#FCA5A5",
+                    "fillB": "#EF4444",
+                    "strokeA": "none",
+                    "strokeB": "none",
+                    "interval": 600
+                  }
+                }
+              ],
+              "events": []
+            }
+          },
+          "VAL_plant_temp": {
+            "id": "VAL_plant_temp",
+            "name": "plant_temp_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_plant_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_inlet_temp": {
+            "id": "VAL_inlet_temp",
+            "name": "inlet_temp_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_inlet_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_coolant_flow": {
+            "id": "VAL_coolant_flow",
+            "name": "coolant_flow_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_coolant_flow",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "L/min",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_pump_speed": {
+            "id": "VAL_pump_speed",
+            "name": "pump_speed_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_pump_speed",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "%",
+                  "fractionDigits": "0"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_heat_in": {
+            "id": "VAL_heat_in",
+            "name": "heat_input_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_heat_input",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "kW",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_heat_out": {
+            "id": "VAL_heat_out",
+            "name": "heat_removed_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_heat_removed",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "kW",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_s1_temp": {
+            "id": "VAL_s1_temp",
+            "name": "sensor_1_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_sensor1_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_s2_temp": {
+            "id": "VAL_s2_temp",
+            "name": "sensor_2_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_sensor2_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_s3_temp": {
+            "id": "VAL_s3_temp",
+            "name": "sensor_3_display",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_sensor3_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "HXC_pid_temps": {
+            "id": "HXC_pid_temps",
+            "name": "pid_temperature_trend",
+            "type": "svg-ext-html_chart",
+            "label": "HtmlChart",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "id": "chart_temperatures",
+              "type": "realtime1",
+              "options": {
+                "realtime": 15,
+                "fontFamily": "Arial",
+                "legendFontSize": 11,
+                "axisLabelFontSize": 11,
+                "titleHeight": 22,
+                "legendMode": "always"
+              },
+              "events": []
+            }
+          }
+        },
+        "variables": {},
+        "svgcontent": "<svg width=\"1440\" height=\"860\" viewBox=\"0 0 1440 860\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <linearGradient id=\"bgGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#0B1120\"/>\n      <stop offset=\"100%\" stop-color=\"#0F172A\"/>\n    </linearGradient>\n    <linearGradient id=\"vesselSteel\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">\n      <stop offset=\"0%\" stop-color=\"#334155\"/>\n      <stop offset=\"50%\" stop-color=\"#475569\"/>\n      <stop offset=\"100%\" stop-color=\"#1E293B\"/>\n    </linearGradient>\n  </defs>\n\n  <!-- Background -->\n  <rect x=\"0\" y=\"0\" width=\"1440\" height=\"860\" fill=\"url(#bgGrad)\"/>\n\n  <!-- Header Bar & Annunciator Strip -->\n  <rect x=\"18\" y=\"14\" width=\"1404\" height=\"68\" rx=\"10\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"38\" y=\"43\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"20\" font-weight=\"bold\">REACTOR THERMAL CONTROL CPS — FUXA SCADA</text>\n  <text x=\"38\" y=\"65\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"12\">OpenPLC 2-of-3 Sensor Voting  |  Linear Coolant Ramp (60–85 °C)  |  Design Flow 12.0 L/min</text>\n\n  <!-- Annunciator Tiles -->\n  <g id=\"SHP_vote_badge\" type=\"svg-ext-shapes\">\n    <rect x=\"650\" y=\"25\" width=\"180\" height=\"46\" rx=\"7\" fill=\"#065F46\" stroke=\"#34D399\" stroke-width=\"1.5\"/>\n  </g>\n  <text x=\"740\" y=\"45\" text-anchor=\"middle\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" pointer-events=\"none\">2-OF-3 VOTE CONSENSUS</text>\n  <text x=\"740\" y=\"61\" text-anchor=\"middle\" fill=\"#D1FAE5\" font-family=\"Arial, sans-serif\" font-size=\"10\" pointer-events=\"none\">GREEN = VALID | RED = FALLBACK</text>\n\n  <g id=\"SHP_alm_sensorfault\" type=\"svg-ext-shapes\">\n    <rect x=\"844\" y=\"25\" width=\"180\" height=\"46\" rx=\"7\" fill=\"#1E293B\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n  </g>\n  <text x=\"934\" y=\"45\" text-anchor=\"middle\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" pointer-events=\"none\">SENSOR OUTLIER / FDI</text>\n  <text x=\"934\" y=\"61\" text-anchor=\"middle\" fill=\"#CBD5E1\" font-family=\"Arial, sans-serif\" font-size=\"10\" pointer-events=\"none\">&gt; 5.0 °C PAIRWISE DELTA</text>\n\n  <g id=\"SHP_alm_lowflow\" type=\"svg-ext-shapes\">\n    <rect x=\"1038\" y=\"25\" width=\"180\" height=\"46\" rx=\"7\" fill=\"#1E293B\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n  </g>\n  <text x=\"1128\" y=\"45\" text-anchor=\"middle\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" pointer-events=\"none\">LOW COOLANT FLOW</text>\n  <text x=\"1128\" y=\"61\" text-anchor=\"middle\" fill=\"#CBD5E1\" font-family=\"Arial, sans-serif\" font-size=\"10\" pointer-events=\"none\">&lt; 50% TARGET FOR 3s</text>\n\n  <g id=\"SHP_alm_hightemp\" type=\"svg-ext-shapes\">\n    <rect x=\"1232\" y=\"25\" width=\"174\" height=\"46\" rx=\"7\" fill=\"#1E293B\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n  </g>\n  <text x=\"1319\" y=\"45\" text-anchor=\"middle\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" pointer-events=\"none\">HIGH TEMP ALARM</text>\n  <text x=\"1319\" y=\"61\" text-anchor=\"middle\" fill=\"#CBD5E1\" font-family=\"Arial, sans-serif\" font-size=\"10\" pointer-events=\"none\">VOTED TEMP &gt;= 90.0 °C</text>\n\n  <!-- Main Left P&ID Panel -->\n  <rect x=\"18\" y=\"96\" width=\"844\" height=\"746\" rx=\"12\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"40\" y=\"126\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\">PRIMARY COOLANT LOOP P&amp;ID</text>\n  <line x1=\"38\" y1=\"138\" x2=\"840\" y2=\"138\" stroke=\"#1E293B\" stroke-width=\"1\"/>\n\n  <!-- Heat Exchanger / Chilled Water Source (Left) -->\n  <rect x=\"52\" y=\"340\" width=\"136\" height=\"230\" rx=\"12\" fill=\"#0F172A\" stroke=\"#38BDF8\" stroke-width=\"2\"/>\n  <text x=\"120\" y=\"368\" text-anchor=\"middle\" fill=\"#7DD3FC\" font-family=\"Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\">HEAT SINK</text>\n  <text x=\"120\" y=\"385\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\">HX-101 SUPPLY</text>\n  <path d=\"M 76 410 L 164 430 L 76 452 L 164 474 L 76 496 L 164 518\" fill=\"none\" stroke=\"#0284C7\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  <text x=\"120\" y=\"544\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\">INLET TEMP</text>\n  <g id=\"VAL_inlet_temp\" type=\"svg-ext-value\">\n    <text x=\"120\" y=\"563\" text-anchor=\"middle\" fill=\"#38BDF8\" font-family=\"Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\">25.0 °C</text>\n  </g>\n\n  <!-- Hot Leg Return Pipe (Reactor Top Right -> Top Left -> Heat Sink Top) -->\n  <g id=\"PIE_hot\" type=\"svg-ext-pipe\">\n    <path id=\"pPIE_hot\" d=\"M 555 270 L 555 205 L 120 205 L 120 340\" fill=\"none\" stroke=\"#4C1D24\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <path id=\"cPIE_hot\" d=\"M 555 270 L 555 205 L 120 205 L 120 340\" fill=\"none\" stroke=\"#FB923C\" stroke-width=\"6\" stroke-dasharray=\"14,14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  </g>\n  <text x=\"335\" y=\"192\" text-anchor=\"middle\" fill=\"#FDBA74\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\">&lt;── HOT COOLANT RETURN LEG</text>\n\n  <!-- Cold Leg Supply Pipe (Heat Sink Bottom -> Valve -> Pump -> Reactor Bottom) -->\n  <g id=\"PIE_cold\" type=\"svg-ext-pipe\">\n    <path id=\"pPIE_cold\" d=\"M 120 570 L 120 660 L 555 660 L 555 595\" fill=\"none\" stroke=\"#1E3A5F\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <path id=\"cPIE_cold\" d=\"M 120 570 L 120 660 L 555 660 L 555 595\" fill=\"none\" stroke=\"#38BDF8\" stroke-width=\"6\" stroke-dasharray=\"14,14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  </g>\n  <text x=\"335\" y=\"692\" text-anchor=\"middle\" fill=\"#7DD3FC\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\">COLD SUPPLY LEG ──&gt;</text>\n\n  <!-- Cooling Isolation Valve CV-101 on Cold Leg -->\n  <g id=\"SHP_valve_body\" type=\"svg-ext-shapes\">\n    <polygon points=\"222,642 252,660 222,678\" fill=\"#16A34A\" stroke=\"#86EFAC\" stroke-width=\"2\"/>\n    <polygon points=\"282,642 252,660 282,678\" fill=\"#16A34A\" stroke=\"#86EFAC\" stroke-width=\"2\"/>\n    <line x1=\"252\" y1=\"660\" x2=\"252\" y2=\"626\" stroke=\"#CBD5E1\" stroke-width=\"3\"/>\n    <rect x=\"236\" y=\"616\" width=\"32\" height=\"10\" rx=\"3\" fill=\"#334155\" stroke=\"#CBD5E1\" stroke-width=\"1.5\"/>\n  </g>\n  <text x=\"252\" y=\"608\" text-anchor=\"middle\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\">CV-101</text>\n\n  <!-- Variable-Speed Coolant Pump P-101 on Cold Leg -->\n  <g id=\"SHP_pump_ring\" type=\"svg-ext-shapes\">\n    <circle cx=\"395\" cy=\"660\" r=\"34\" fill=\"#0F3F3C\" stroke=\"#2DD4BF\" stroke-width=\"3\"/>\n  </g>\n  <g id=\"SHP_pump_impeller\" type=\"svg-ext-shapes\">\n    <line x1=\"373\" y1=\"660\" x2=\"417\" y2=\"660\" stroke=\"#38BDF8\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n    <line x1=\"395\" y1=\"638\" x2=\"395\" y2=\"682\" stroke=\"#38BDF8\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n    <circle cx=\"395\" cy=\"660\" r=\"7\" fill=\"#38BDF8\" stroke=\"#BAE6FD\" stroke-width=\"1.5\"/>\n  </g>\n  <text x=\"395\" y=\"615\" text-anchor=\"middle\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\">PUMP P-101</text>\n\n  <!-- Pump & Flow Telemetry Card inside P&ID -->\n  <rect x=\"206\" y=\"458\" width=\"244\" height=\"128\" rx=\"10\" fill=\"#0F172A\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"222\" y=\"482\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">PUMP COMMAND</text>\n  <g id=\"VAL_pump_speed\" type=\"svg-ext-value\">\n    <text x=\"432\" y=\"483\" text-anchor=\"end\" fill=\"#38BDF8\" font-family=\"Arial, sans-serif\" font-size=\"17\" font-weight=\"bold\">0 %</text>\n  </g>\n  <g id=\"GXP_pump_speed\" type=\"svg-ext-gauge_progress\"><rect id=\"A-GXP_pump_speed\" x=\"222\" y=\"492\" width=\"210\" height=\"14\" rx=\"4\" fill=\"#0F172A\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect id=\"B-GXP_pump_speed\" x=\"222\" y=\"506\" width=\"210\" height=\"0\" rx=\"3\" fill=\"#38BDF8\"/><foreignObject id=\"H-GXP_pump_speed\" x=\"222\" y=\"492\" width=\"210\" height=\"14\"><div xmlns=\"http://www.w3.org/1999/xhtml\" style=\"position:relative;width:100%;height:100%;font-family:sans-serif;font-size:10px;color:#E2E8F0;\"><span id=\"M-GXP_pump_speed\" style=\"display:none;position:absolute;top:2px;right:4px;\"></span><span id=\"m-GXP_pump_speed\" style=\"display:none;position:absolute;bottom:2px;right:4px;\"></span><span id=\"V-GXP_pump_speed\" style=\"display:none;position:absolute;left:4px;\"></span></div></foreignObject></g>\n\n  <text x=\"222\" y=\"534\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">COOLANT FLOW</text>\n  <g id=\"VAL_coolant_flow\" type=\"svg-ext-value\">\n    <text x=\"432\" y=\"535\" text-anchor=\"end\" fill=\"#2DD4BF\" font-family=\"Arial, sans-serif\" font-size=\"17\" font-weight=\"bold\">0.0 L/min</text>\n  </g>\n  <g id=\"GXP_flow_rate\" type=\"svg-ext-gauge_progress\"><rect id=\"A-GXP_flow_rate\" x=\"222\" y=\"544\" width=\"210\" height=\"14\" rx=\"4\" fill=\"#0F172A\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect id=\"B-GXP_flow_rate\" x=\"222\" y=\"558\" width=\"210\" height=\"0\" rx=\"3\" fill=\"#2DD4BF\"/><foreignObject id=\"H-GXP_flow_rate\" x=\"222\" y=\"544\" width=\"210\" height=\"14\"><div xmlns=\"http://www.w3.org/1999/xhtml\" style=\"position:relative;width:100%;height:100%;font-family:sans-serif;font-size:10px;color:#E2E8F0;\"><span id=\"M-GXP_flow_rate\" style=\"display:none;position:absolute;top:2px;right:4px;\"></span><span id=\"m-GXP_flow_rate\" style=\"display:none;position:absolute;bottom:2px;right:4px;\"></span><span id=\"V-GXP_flow_rate\" style=\"display:none;position:absolute;left:4px;\"></span></div></foreignObject></g>\n  <text x=\"222\" y=\"574\" fill=\"#64748B\" font-family=\"Arial, sans-serif\" font-size=\"10\">Ramp limit: 3.0 L/min/s | Max: 12.0 L/min</text>\n\n  <!-- Reactor Vessel RV-101 -->\n  <path d=\"M 480 300 Q 480 245 555 245 Q 630 245 630 300 L 630 565 Q 630 620 555 620 Q 480 620 480 565 Z\" fill=\"url(#vesselSteel)\" stroke=\"#94A3B8\" stroke-width=\"3\"/>\n  <g id=\"SHP_core_fluid\" type=\"svg-ext-shapes\">\n    <rect x=\"495\" y=\"305\" width=\"120\" height=\"260\" rx=\"14\" fill=\"#0F766E\" stroke=\"#2DD4BF\" stroke-width=\"2\"/>\n  </g>\n  <!-- Core Fuel / Heater Element Graphic -->\n  <rect x=\"515\" y=\"370\" width=\"14\" height=\"145\" rx=\"4\" fill=\"#F59E0B\" opacity=\"0.88\"/>\n  <rect x=\"548\" y=\"355\" width=\"14\" height=\"160\" rx=\"4\" fill=\"#F97316\" opacity=\"0.92\"/>\n  <rect x=\"581\" y=\"370\" width=\"14\" height=\"145\" rx=\"4\" fill=\"#F59E0B\" opacity=\"0.88\"/>\n  <text x=\"555\" y=\"335\" text-anchor=\"middle\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" pointer-events=\"none\">REACTOR CORE</text>\n  <text x=\"555\" y=\"545\" text-anchor=\"middle\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"11\" pointer-events=\"none\">100 kJ/K VOLUME</text>\n\n  <!-- Vertical Core Temp Gauge Bar beside Vessel -->\n  <g id=\"GXP_core_temp\" type=\"svg-ext-gauge_progress\"><rect id=\"A-GXP_core_temp\" x=\"648\" y=\"305\" width=\"22\" height=\"260\" rx=\"4\" fill=\"#0F172A\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect id=\"B-GXP_core_temp\" x=\"648\" y=\"565\" width=\"22\" height=\"0\" rx=\"3\" fill=\"#F97316\"/><foreignObject id=\"H-GXP_core_temp\" x=\"648\" y=\"305\" width=\"22\" height=\"260\"><div xmlns=\"http://www.w3.org/1999/xhtml\" style=\"position:relative;width:100%;height:100%;font-family:sans-serif;font-size:10px;color:#E2E8F0;\"><span id=\"M-GXP_core_temp\" style=\"display:none;position:absolute;top:2px;right:4px;\"></span><span id=\"m-GXP_core_temp\" style=\"display:none;position:absolute;bottom:2px;right:4px;\"></span><span id=\"V-GXP_core_temp\" style=\"display:none;position:absolute;left:4px;\"></span></div></foreignObject></g>\n  <text x=\"659\" y=\"295\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"10\">120°</text>\n  <text x=\"659\" y=\"580\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"10\">0°C</text>\n\n  <!-- Reactor Core Readout Box (Right of Vessel inside P&ID panel) -->\n  <rect x=\"688\" y=\"250\" width=\"156\" height=\"360\" rx=\"10\" fill=\"#0F172A\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"766\" y=\"278\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">PLC VOTED TEMP</text>\n  <g id=\"VAL_voted_temp\" type=\"svg-ext-value\">\n    <text x=\"766\" y=\"312\" text-anchor=\"middle\" fill=\"#38BDF8\" font-family=\"Arial, sans-serif\" font-size=\"24\" font-weight=\"bold\">70.0 °C</text>\n  </g>\n  <line x1=\"704\" y1=\"330\" x2=\"828\" y2=\"330\" stroke=\"#1E293B\" stroke-width=\"1\"/>\n\n  <text x=\"766\" y=\"356\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">TRUE PLANT TEMP</text>\n  <g id=\"VAL_plant_temp\" type=\"svg-ext-value\">\n    <text x=\"766\" y=\"386\" text-anchor=\"middle\" fill=\"#4ADE80\" font-family=\"Arial, sans-serif\" font-size=\"20\" font-weight=\"bold\">70.0 °C</text>\n  </g>\n  <line x1=\"704\" y1=\"404\" x2=\"828\" y2=\"404\" stroke=\"#1E293B\" stroke-width=\"1\"/>\n\n  <text x=\"766\" y=\"432\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">THERMAL HEAT IN</text>\n  <g id=\"VAL_heat_in\" type=\"svg-ext-value\">\n    <text x=\"766\" y=\"460\" text-anchor=\"middle\" fill=\"#FB923C\" font-family=\"Arial, sans-serif\" font-size=\"19\" font-weight=\"bold\">20.0 kW</text>\n  </g>\n  <text x=\"766\" y=\"478\" text-anchor=\"middle\" fill=\"#64748B\" font-family=\"Arial, sans-serif\" font-size=\"10\">Steps to 40 kW @ 30s</text>\n  <line x1=\"704\" y1=\"494\" x2=\"828\" y2=\"494\" stroke=\"#1E293B\" stroke-width=\"1\"/>\n\n  <text x=\"766\" y=\"522\" text-anchor=\"middle\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">COOLING REMOVED</text>\n  <g id=\"VAL_heat_out\" type=\"svg-ext-value\">\n    <text x=\"766\" y=\"550\" text-anchor=\"middle\" fill=\"#2DD4BF\" font-family=\"Arial, sans-serif\" font-size=\"19\" font-weight=\"bold\">0.0 kW</text>\n  </g>\n  <text x=\"766\" y=\"572\" text-anchor=\"middle\" fill=\"#64748B\" font-family=\"Arial, sans-serif\" font-size=\"10\">m_dot * Cp * (T - Tin)</text>\n\n  <!-- Controller Curve Footer Note inside P&ID -->\n  <rect x=\"40\" y=\"732\" width=\"800\" height=\"90\" rx=\"8\" fill=\"#0F172A\" stroke=\"#1E293B\" stroke-width=\"1\"/>\n  <text x=\"58\" y=\"756\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\">OPENPLC CONTROL &amp; CYBER-RESILIENCE SUMMARY</text>\n  <text x=\"58\" y=\"778\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\">• Sensor Voting (%MW0..%MW2): Accepts 3-sensor average or unique agreeing pair (&lt;= 5.0 °C). Ambiguous/no majority forces 100% fail-safe cooling.</text>\n  <text x=\"58\" y=\"798\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\">• Pump Curve (%MW6): 0% &lt;= 60 °C, linear ramp 60..85 °C, 100% &gt;= 85 °C. High-temp alarm at 90 °C (%QX0.1); Low-flow alarm after 3 s (%QX0.3).</text>\n\n  <!-- Right Top Panel: TMR Sensor Voting Matrix -->\n  <rect x=\"878\" y=\"96\" width=\"544\" height=\"316\" rx=\"12\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"900\" y=\"126\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\">TRIPLE-SENSOR VOTING MATRIX (TOLERANCE: 5.0 °C)</text>\n  <line x1=\"898\" y1=\"138\" x2=\"1402\" y2=\"138\" stroke=\"#1E293B\" stroke-width=\"1\"/>\n\n  <!-- Sensor 1 Row -->\n  <rect x=\"900\" y=\"154\" width=\"500\" height=\"66\" rx=\"8\" fill=\"#0F172A\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <g id=\"SHP_s1_led\" type=\"svg-ext-shapes\">\n    <circle cx=\"928\" cy=\"187\" r=\"11\" fill=\"#22C55E\" stroke=\"#86EFAC\" stroke-width=\"2\"/>\n  </g>\n  <text x=\"952\" y=\"182\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\">SENSOR 1 (TT-101)</text>\n  <text x=\"952\" y=\"201\" fill=\"#64748B\" font-family=\"Arial, sans-serif\" font-size=\"11\">Modbus HR %MW0  |  Reject Coil %QX0.5</text>\n  <g id=\"VAL_s1_temp\" type=\"svg-ext-value\">\n    <text x=\"1380\" y=\"194\" text-anchor=\"end\" fill=\"#C4B5FD\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">70.0 °C</text>\n  </g>\n\n  <!-- Sensor 2 Row -->\n  <rect x=\"900\" y=\"232\" width=\"500\" height=\"66\" rx=\"8\" fill=\"#0F172A\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <g id=\"SHP_s2_led\" type=\"svg-ext-shapes\">\n    <circle cx=\"928\" cy=\"265\" r=\"11\" fill=\"#22C55E\" stroke=\"#86EFAC\" stroke-width=\"2\"/>\n  </g>\n  <text x=\"952\" y=\"260\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\">SENSOR 2 (TT-102)</text>\n  <text x=\"952\" y=\"279\" fill=\"#64748B\" font-family=\"Arial, sans-serif\" font-size=\"11\">Modbus HR %MW1  |  Reject Coil %QX0.6</text>\n  <g id=\"VAL_s2_temp\" type=\"svg-ext-value\">\n    <text x=\"1380\" y=\"272\" text-anchor=\"end\" fill=\"#FDE047\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">70.0 °C</text>\n  </g>\n\n  <!-- Sensor 3 Row -->\n  <rect x=\"900\" y=\"310\" width=\"500\" height=\"66\" rx=\"8\" fill=\"#0F172A\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <g id=\"SHP_s3_led\" type=\"svg-ext-shapes\">\n    <circle cx=\"928\" cy=\"343\" r=\"11\" fill=\"#22C55E\" stroke=\"#86EFAC\" stroke-width=\"2\"/>\n  </g>\n  <text x=\"952\" y=\"338\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\">SENSOR 3 (TT-103 — DEFAULT FDI TARGET)</text>\n  <text x=\"952\" y=\"357\" fill=\"#64748B\" font-family=\"Arial, sans-serif\" font-size=\"11\">Modbus HR %MW2  |  Reject Coil %QX0.7  (Green = Accepted, Red = Outlier)</text>\n  <g id=\"VAL_s3_temp\" type=\"svg-ext-value\">\n    <text x=\"1380\" y=\"350\" text-anchor=\"end\" fill=\"#FCA5A5\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">100.0 °C</text>\n  </g>\n\n  <!-- Right Bottom Panel: Live Temperature & Sensor Compromise Chart -->\n  <rect x=\"878\" y=\"426\" width=\"544\" height=\"416\" rx=\"12\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"900\" y=\"456\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\">LIVE TEMPERATURE &amp; VOTING TREND</text>\n  <g id=\"HXC_pid_temps\" type=\"svg-ext-html_chart\">\n    <foreignObject x=\"894\" y=\"468\" width=\"512\" height=\"358\">\n      <div xmlns=\"http://www.w3.org/1999/xhtml\" id=\"D-HXC_pid_temps\" style=\"width:100%;height:100%;background:#F8FAFC;border-radius:8px;overflow:hidden;\"></div>\n    </foreignObject>\n  </g>\n</svg>",
+        "property": {
+          "events": []
+        }
+      },
+      {
+        "id": "v_thermal_trends",
+        "name": "Thermal Trends",
+        "type": "svg",
+        "profile": {
+          "width": 1440,
+          "height": 860,
+          "bkcolor": "#0B1120",
+          "margin": 0,
+          "align": "topCenter",
+          "gridType": "Fixed",
+          "viewRenderDelay": 0
+        },
+        "items": {
+          "HXC_trend_temps": {
+            "id": "HXC_trend_temps",
+            "name": "full_temperature_trend",
+            "type": "svg-ext-html_chart",
+            "label": "HtmlChart",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "id": "chart_temperatures",
+              "type": "realtime1",
+              "options": {
+                "realtime": 30,
+                "fontFamily": "Arial",
+                "legendFontSize": 11,
+                "axisLabelFontSize": 11,
+                "titleHeight": 22,
+                "legendMode": "always"
+              },
+              "events": []
+            }
+          },
+          "HXC_trend_power": {
+            "id": "HXC_trend_power",
+            "name": "full_cooling_power_trend",
+            "type": "svg-ext-html_chart",
+            "label": "HtmlChart",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "id": "chart_cooling_power",
+              "type": "realtime1",
+              "options": {
+                "realtime": 30,
+                "fontFamily": "Arial",
+                "legendFontSize": 11,
+                "axisLabelFontSize": 11,
+                "titleHeight": 22,
+                "legendMode": "always"
+              },
+              "events": []
+            }
+          },
+          "VAL_tr_voted": {
+            "id": "VAL_tr_voted",
+            "name": "tr_voted",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_voted_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_tr_actual": {
+            "id": "VAL_tr_actual",
+            "name": "tr_actual",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_plant_temp",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "°C",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_tr_pump": {
+            "id": "VAL_tr_pump",
+            "name": "tr_pump",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_pump_speed",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "%",
+                  "fractionDigits": "0"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_tr_flow": {
+            "id": "VAL_tr_flow",
+            "name": "tr_flow",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_coolant_flow",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "L/min",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_tr_hin": {
+            "id": "VAL_tr_hin",
+            "name": "tr_hin",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_heat_input",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "kW",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          },
+          "VAL_tr_hout": {
+            "id": "VAL_tr_hout",
+            "name": "tr_hout",
+            "type": "svg-ext-value",
+            "label": "Value",
+            "hide": false,
+            "lock": false,
+            "property": {
+              "variableId": "t_heat_removed",
+              "ranges": [
+                {
+                  "type": 1,
+                  "text": "kW",
+                  "fractionDigits": "1"
+                }
+              ],
+              "actions": [],
+              "events": []
+            }
+          }
+        },
+        "variables": {},
+        "svgcontent": "<svg width=\"1440\" height=\"860\" viewBox=\"0 0 1440 860\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"0\" y=\"0\" width=\"1440\" height=\"860\" fill=\"#0B1120\"/>\n\n  <!-- Header -->\n  <rect x=\"18\" y=\"14\" width=\"1404\" height=\"64\" rx=\"10\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"38\" y=\"42\" fill=\"#F8FAFC\" font-family=\"Arial, sans-serif\" font-size=\"20\" font-weight=\"bold\">THERMAL BALANCE &amp; SENSOR COMPROMISE TRENDS</text>\n  <text x=\"38\" y=\"62\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"12\">Compare reported sensor registers (%MW0..%MW2), PLC voted temperature (%MW5), true coolant temperature (%MW7), and heat balance (%MW8..%MW9)</text>\n\n  <!-- KPI Strip -->\n  <rect x=\"18\" y=\"92\" width=\"224\" height=\"74\" rx=\"8\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"34\" y=\"116\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">PLC VOTED TEMP (%MW5)</text>\n  <g id=\"VAL_tr_voted\" type=\"svg-ext-value\"><text x=\"34\" y=\"148\" fill=\"#38BDF8\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">70.0 °C</text></g>\n\n  <rect x=\"254\" y=\"92\" width=\"224\" height=\"74\" rx=\"8\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"270\" y=\"116\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">TRUE PLANT TEMP (%MW7)</text>\n  <g id=\"VAL_tr_actual\" type=\"svg-ext-value\"><text x=\"270\" y=\"148\" fill=\"#4ADE80\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">70.0 °C</text></g>\n\n  <rect x=\"490\" y=\"92\" width=\"224\" height=\"74\" rx=\"8\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"506\" y=\"116\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">PUMP SPEED (%MW6)</text>\n  <g id=\"VAL_tr_pump\" type=\"svg-ext-value\"><text x=\"506\" y=\"148\" fill=\"#38BDF8\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">0 %</text></g>\n\n  <rect x=\"726\" y=\"92\" width=\"224\" height=\"74\" rx=\"8\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"742\" y=\"116\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">COOLANT FLOW (%MW3)</text>\n  <g id=\"VAL_tr_flow\" type=\"svg-ext-value\"><text x=\"742\" y=\"148\" fill=\"#2DD4BF\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">0.0 L/min</text></g>\n\n  <rect x=\"962\" y=\"92\" width=\"224\" height=\"74\" rx=\"8\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"978\" y=\"116\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">HEAT INPUT (%MW8)</text>\n  <g id=\"VAL_tr_hin\" type=\"svg-ext-value\"><text x=\"978\" y=\"148\" fill=\"#FB923C\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">20.0 kW</text></g>\n\n  <rect x=\"1198\" y=\"92\" width=\"224\" height=\"74\" rx=\"8\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"1214\" y=\"116\" fill=\"#94A3B8\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\">HEAT REMOVED (%MW9)</text>\n  <g id=\"VAL_tr_hout\" type=\"svg-ext-value\"><text x=\"1214\" y=\"148\" fill=\"#4ADE80\" font-family=\"Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\">0.0 kW</text></g>\n\n  <!-- Chart 1: Temperatures -->\n  <rect x=\"18\" y=\"182\" width=\"1404\" height=\"324\" rx=\"12\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"38\" y=\"210\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\">REACTOR &amp; SENSOR TEMPERATURES (°C)</text>\n  <g id=\"HXC_trend_temps\" type=\"svg-ext-html_chart\">\n    <foreignObject x=\"34\" y=\"220\" width=\"1372\" height=\"272\">\n      <div xmlns=\"http://www.w3.org/1999/xhtml\" id=\"D-HXC_trend_temps\" style=\"width:100%;height:100%;background:#F8FAFC;border-radius:8px;overflow:hidden;\"></div>\n    </foreignObject>\n  </g>\n\n  <!-- Chart 2: Pump, Flow & Power -->\n  <rect x=\"18\" y=\"520\" width=\"1404\" height=\"324\" rx=\"12\" fill=\"#111827\" stroke=\"#1E293B\" stroke-width=\"1.5\"/>\n  <text x=\"38\" y=\"548\" fill=\"#E2E8F0\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\">COOLANT PUMP SPEED (%), FLOW (L/MIN) &amp; THERMAL POWER BALANCE (KW)</text>\n  <g id=\"HXC_trend_power\" type=\"svg-ext-html_chart\">\n    <foreignObject x=\"34\" y=\"558\" width=\"1372\" height=\"272\">\n      <div xmlns=\"http://www.w3.org/1999/xhtml\" id=\"D-HXC_trend_power\" style=\"width:100%;height:100%;background:#F8FAFC;border-radius:8px;overflow:hidden;\"></div>\n    </foreignObject>\n  </g>\n</svg>",
+        "property": {
+          "events": []
+        }
+      }
+    ]
+  },
+  "charts": [
+    {
+      "id": "chart_temperatures",
+      "name": "Reactor & Sensor Temperatures (°C)",
+      "lines": [
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_voted_temp",
+          "name": "Voted_Temp_C",
+          "label": "PLC Voted (°C)",
+          "color": "#0284C7",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 3,
+          "spanGaps": true
+        },
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_plant_temp",
+          "name": "Actual_Plant_Temp_C",
+          "label": "True Plant (°C)",
+          "color": "#16A34A",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 2,
+          "spanGaps": true
+        },
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_sensor1_temp",
+          "name": "Sensor_1_Temp_C",
+          "label": "Sensor 1 (°C)",
+          "color": "#7C3AED",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 1,
+          "spanGaps": true
+        },
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_sensor2_temp",
+          "name": "Sensor_2_Temp_C",
+          "label": "Sensor 2 (°C)",
+          "color": "#CA8A04",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 1,
+          "spanGaps": true
+        },
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_sensor3_temp",
+          "name": "Sensor_3_Temp_C",
+          "label": "Sensor 3 (°C)",
+          "color": "#DC2626",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 2,
+          "spanGaps": true
+        }
+      ]
+    },
+    {
+      "id": "chart_cooling_power",
+      "name": "Pump, Flow & Thermal Balance",
+      "lines": [
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_pump_speed",
+          "name": "Pump_Speed_Pct",
+          "label": "Pump Speed (%)",
+          "color": "#0284C7",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 2,
+          "spanGaps": true
+        },
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_coolant_flow",
+          "name": "Coolant_Flow_L_Min",
+          "label": "Flow (L/min)",
+          "color": "#0D9488",
+          "yaxis": 2,
+          "lineInterpolation": 0,
+          "lineWidth": 2,
+          "spanGaps": true
+        },
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_heat_input",
+          "name": "Heat_Input_kW",
+          "label": "Heat Input (kW)",
+          "color": "#EA580C",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 2,
+          "spanGaps": true
+        },
+        {
+          "device": "OpenPLC_Reactor",
+          "id": "t_heat_removed",
+          "name": "Heat_Removed_kW",
+          "label": "Heat Removed (kW)",
+          "color": "#16A34A",
+          "yaxis": 1,
+          "lineInterpolation": 0,
+          "lineWidth": 2,
+          "spanGaps": true
+        }
+      ]
+    }
+  ],
+  "graphs": [],
+  "alarms": [
+    {
+      "name": "alm_high_reactor_temp",
+      "property": {
+        "variableId": "t_high_temp_alarm",
+        "permission": null,
+        "permissionRoles": {
+          "show": null,
+          "enabled": null
+        }
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "CRITICAL: Voted Reactor Coolant Temperature >= 90.0 °C",
+        "group": "Reactor Thermal Safety",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#DC2626",
+        "color": "#FFFFFF"
+      },
+      "high": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "low": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "info": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "actions": {
+        "enabled": false,
+        "values": []
+      }
+    },
+    {
+      "name": "alm_low_coolant_flow",
+      "property": {
+        "variableId": "t_low_flow_alarm",
+        "permission": null,
+        "permissionRoles": {
+          "show": null,
+          "enabled": null
+        }
+      },
+      "highhigh": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "high": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "WARNING: Coolant Flow Below 50% Requested Design Flow (>3s)",
+        "group": "Coolant Loop",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#D97706",
+        "color": "#FFFFFF"
+      },
+      "low": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "info": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "actions": {
+        "enabled": false,
+        "values": []
+      }
+    },
+    {
+      "name": "alm_no_sensor_consensus",
+      "property": {
+        "variableId": "t_vote_valid",
+        "permission": null,
+        "permissionRoles": {
+          "show": null,
+          "enabled": null
+        }
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 1,
+        "text": "CRITICAL: No 2-of-3 Sensor Consensus — Fail-Safe 100% Cooling Active",
+        "group": "Sensor Integrity",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#991B1B",
+        "color": "#FFFFFF"
+      },
+      "high": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "low": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "info": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "actions": {
+        "enabled": false,
+        "values": []
+      }
+    },
+    {
+      "name": "alm_sensor_outlier_detected",
+      "property": {
+        "variableId": "t_sensor_fault",
+        "permission": null,
+        "permissionRoles": {
+          "show": null,
+          "enabled": null
+        }
+      },
+      "highhigh": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "high": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "low": {
+        "enabled": false,
+        "checkdelay": 1,
+        "min": 0,
+        "max": 0,
+        "timedelay": 0,
+        "text": "",
+        "group": "",
+        "ackmode": "alarm.ack-active",
+        "bkcolor": "#FFFFFF",
+        "color": "#000000"
+      },
+      "info": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "ADVISORY: Temperature Sensor Outlier Rejected (>5.0 °C Pairwise Tolerance)",
+        "group": "Sensor Integrity",
+        "ackmode": "alarm.ack-float",
+        "bkcolor": "#F59E0B",
+        "color": "#111827"
+      },
+      "actions": {
+        "enabled": false,
+        "values": []
+      }
+    }
+  ],
+  "notifications": [],
+  "scripts": [],
+  "reports": [],
+  "texts": [],
+  "recipes": []
+}

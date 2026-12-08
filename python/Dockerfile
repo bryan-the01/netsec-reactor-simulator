@@ -2,7 +2,9 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY requirements.txt /tmp/reactor-requirements.txt
-RUN python -m pip install --no-cache-dir -r /tmp/reactor-requirements.txt
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
 
-CMD ["python", "main.py"]
+COPY . /app
+
+CMD ["python", "main.py", "--duration", "604800"]

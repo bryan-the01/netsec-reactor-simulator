@@ -7,8 +7,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$coreServices = @("simulation", "plc", "hmi", "router")
-$demoContainer = "reactor-sim-demo"
+$coreServices = @("reactor-sim", "fuxa", "openplc")
 $composeStopArguments = @("compose", "stop") + $coreServices
 
 function Invoke-Docker {
@@ -18,16 +17,6 @@ function Invoke-Docker {
     if ($LASTEXITCODE -ne 0) {
         throw "Docker command failed: docker $($Arguments -join ' ')"
     }
-}
-
-function Test-ContainerRunning {
-    param([string]$ContainerName)
-
-    $names = & docker ps --filter "name=^/$ContainerName$" --format '{{.Names}}'
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not list running Docker containers."
-    }
-    return @($names) -contains $ContainerName
 }
 
 function Test-DockerEngine {
@@ -48,7 +37,6 @@ try {
 
     if ($DryRun) {
         Write-Host "DRY RUN - no Docker changes will be made."
-        Write-Host "docker stop $demoContainer"
         Write-Host ("docker " + ($composeStopArguments -join " "))
         Write-Host "Volumes are preserved."
         exit 0
@@ -61,15 +49,7 @@ try {
         throw "Docker Desktop is not running. Start Docker Desktop, then try again."
     }
 
-    if (Test-ContainerRunning -ContainerName $demoContainer) {
-        Write-Host "Stopping the reactor bridge..."
-        Invoke-Docker -Arguments @("stop", $demoContainer)
-    }
-    else {
-        Write-Host "The reactor bridge is not running."
-    }
-
-    Write-Host "Stopping the GRFICS simulation, PLC, HMI, and router..."
+    Write-Host "Stopping reactor-sim, FUXA SCADA, and OpenPLC..."
     Invoke-Docker -Arguments $composeStopArguments
     Write-Host "Reactor demo stopped. Volumes are preserved."
     exit 0

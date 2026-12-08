@@ -1,4 +1,4 @@
-"""Modbus client for sensor inputs and the OpenPLC control outputs."""
+"""Modbus client for sensor inputs, OpenPLC control outputs, and FUXA telemetry."""
 
 from typing import NamedTuple
 
@@ -36,6 +36,7 @@ class PLCModule:
     ):
         self.device_id = device_id
         self.client = ModbusTcpClient(ip, port=port, timeout=2)
+        self._telemetry_supported = True
 
     def connect(self):
         if not self.client.connect():
@@ -62,6 +63,34 @@ class PLCModule:
             device_id=self.device_id,
         )
         self._checked(response, "sensor write")
+
+    def write_telemetry(
+        self,
+        *,
+        plant_temperature_c: float,
+        heat_input_kw: float,
+        heat_removed_kw: float,
+    ):
+        """Mirror display-only plant telemetry registers (%MW7..%MW9) for FUXA."""
+        if not self._telemetry_supported:
+            return
+        values = [
+            round(plant_temperature_c * 10.0),
+            round(heat_input_kw * 10.0),
+            round(heat_removed_kw * 10.0),
+        ]
+        response = self.client.write_registers(
+            address=config.PLANT_TEMPERATURE_REGISTER,
+            values=values,
+            device_id=self.device_id,
+        )
+        if response.isError():
+            self._telemetry_supported = False
+            print(
+                "note: OpenPLC server does not expose telemetry registers "
+                "%MW7..%MW9; continuing with core control registers only.",
+                flush=True,
+            )
 
     def write_sensor_temperature(self, sensor_id, temperature_x10):
         """Write one reported sensor value without replacing its peers."""

@@ -1,12 +1,39 @@
 """Run the OpenPLC-controlled thermal simulation or offline flow comparisons."""
 
 import argparse
+from pathlib import Path
+import sys
 import time
 
 import config
 from data_logger import RunLog
 from reactor import Reactor
 from sensor_bank import SensorBank
+
+
+def _connect_with_retries(plc):
+    attempts = max(1, config.PLC_CONNECT_RETRIES + 1)
+    for attempt in range(1, attempts + 1):
+        try:
+            plc.connect()
+            return
+        except ConnectionError:
+            if attempt >= attempts:
+                raise
+            print(
+                f"live: waiting for OpenPLC ({attempt}/{attempts - 1})...",
+                flush=True,
+            )
+            time.sleep(config.PLC_CONNECT_RETRY_DELAY_S)
+
+
+def _load_legacy_grfics_bridge():
+    legacy_dir = Path(__file__).resolve().parents[1] / "legacy" / "grfics"
+    if legacy_dir.is_dir() and str(legacy_dir) not in sys.path:
+        sys.path.insert(0, str(legacy_dir))
+    from grfics_bridge import GRFICSVisualizerBridge
+
+    return GRFICSVisualizerBridge()
 
 
 def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
@@ -23,15 +50,13 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
     elapsed = 0.0
     visualizer = None
     ready_reported = False
-    print(f"{mode}: starting at {plant.temperature:.1f} C")
+    print(f"{mode}: starting at {plant.temperature:.1f} C", flush=True)
 
     try:
         if plc is not None:
-            plc.connect()
+            _connect_with_retries(plc)
             if config.GRFICS_ENABLED:
-                from grfics_bridge import GRFICSVisualizerBridge
-
-                visualizer = GRFICSVisualizerBridge()
+                visualizer = _load_legacy_grfics_bridge()
                 visualizer.connect()
 
         with RunLog(mode) as log:
@@ -82,6 +107,17 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
                 )
                 elapsed += dt
 
+                if (
+                    plc is not None
+                    and config.PLC_TELEMETRY_ENABLED
+                    and hasattr(plc, "write_telemetry")
+                ):
+                    plc.write_telemetry(
+                        plant_temperature_c=plant.temperature,
+                        heat_input_kw=heat_input_kw,
+                        heat_removed_kw=plant.heat_removed_kw,
+                    )
+
                 if visualizer is not None:
                     visualizer.sync_reactor_state(
                         plant.temperature,
@@ -106,7 +142,10 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
                 )
 
                 if plc is not None and not ready_reported:
-                    print("live: ready after first successful control cycle", flush=True)
+                    print(
+                        "live: ready after first successful control cycle",
+                        flush=True,
+                    )
                     ready_reported = True
 
                 sensor_text = ", ".join(
@@ -128,7 +167,8 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
                     f"sensors=[{sensor_text}] | vote={vote_text} | "
                     f"pump={speed_pct:3}% | flow={plant.flow_l_min:4.1f} L/min | "
                     f"heat in={heat_input_kw:4.1f} kW | "
-                    f"heat out={plant.heat_removed_kw:4.1f} kW{alarm_text}"
+                    f"heat out={plant.heat_removed_kw:4.1f} kW{alarm_text}",
+                    flush=True,
                 )
 
                 if plc is not None:
@@ -136,7 +176,7 @@ def simulate(duration, *, plc=None, fixed_speed=None, attack_enabled=None):
                         max(0.0, dt - (time.monotonic() - interval_started))
                     )
 
-        print(f"CSV saved to {log.path}")
+        print(f"CSV saved to {log.path}", flush=True)
     finally:
         if visualizer is not None:
             visualizer.close()
