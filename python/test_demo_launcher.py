@@ -36,6 +36,10 @@ class DemoLauncherTests(unittest.TestCase):
             output,
         )
         self.assertIn("reactor-sim-demo", output)
+        self.assertIn(
+            "PROVISION OpenPLC with OpenPLC/pous/programs/main.st and OpenPLC/mbconfig-grfics-reactor.cfg",
+            output,
+        )
         self.assertIn("GRFICS_ENABLED=false", output)
         self.assertIn("--duration 604800", output)
         self.assertNotIn("pip install", output)
@@ -278,6 +282,70 @@ class DemoLauncherTests(unittest.TestCase):
             "reactor bridge stopped during startup",
             " ".join(output.lower().split()),
         )
+
+    def test_openplc_provisioning_restarts_plc_only_when_changed(self):
+        fixture_directory = REPOSITORY_ROOT / "python" / "fixtures"
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary_path = Path(temporary_directory)
+            changed_log = temporary_path / "commands-changed.txt"
+            unchanged_log = temporary_path / "commands-unchanged.txt"
+            command = [
+                "powershell.exe",
+                "-NoLogo",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(REPOSITORY_ROOT / "scripts" / "Start-ReactorDemo.ps1"),
+                "-SkipOpen",
+                "-SimulationDurationSeconds",
+                "60",
+            ]
+
+            changed_env = os.environ.copy()
+            changed_env["PATH"] = str(fixture_directory) + os.pathsep + changed_env["PATH"]
+            changed_env["FAKE_DOCKER_STATE"] = str(temporary_path / "running-1.txt")
+            changed_env["FAKE_OPENPLC_NEEDS_PROVISION"] = "1"
+            changed_env["FAKE_DOCKER_COMMAND_LOG"] = str(changed_log)
+            changed_result = subprocess.run(
+                command,
+                cwd=REPOSITORY_ROOT,
+                env=changed_env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+
+            unchanged_env = os.environ.copy()
+            unchanged_env["PATH"] = str(fixture_directory) + os.pathsep + unchanged_env["PATH"]
+            unchanged_env["FAKE_DOCKER_STATE"] = str(temporary_path / "running-2.txt")
+            unchanged_env["FAKE_DOCKER_COMMAND_LOG"] = str(unchanged_log)
+            unchanged_result = subprocess.run(
+                command,
+                cwd=REPOSITORY_ROOT,
+                env=unchanged_env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+
+            changed_commands = changed_log.read_text(encoding="utf-8")
+            unchanged_commands = unchanged_log.read_text(encoding="utf-8")
+
+        self.assertEqual(
+            changed_result.returncode, 0, changed_result.stdout + changed_result.stderr
+        )
+        self.assertEqual(
+            unchanged_result.returncode,
+            0,
+            unchanged_result.stdout + unchanged_result.stderr,
+        )
+        self.assertIn("exec plc /workdir/.venv/bin/python3 /tmp/provision_openplc.py", changed_commands)
+        self.assertIn("restart plc", changed_commands)
+        self.assertIn("exec plc /workdir/.venv/bin/python3 /tmp/provision_openplc.py", unchanged_commands)
+        self.assertNotIn("restart plc", unchanged_commands)
 
 
 if __name__ == "__main__":

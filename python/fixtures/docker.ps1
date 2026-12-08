@@ -104,6 +104,20 @@ if ($commandName -eq "inspect") {
     return
 }
 
+if ($commandName -eq "cp" -or $commandName -eq "restart") {
+    return
+}
+
+if ($commandName -eq "exec") {
+    if ($env:FAKE_OPENPLC_NEEDS_PROVISION -eq "1") {
+        Write-Output '{"changed": true, "recompiled": true, "reason": "provisioned"}'
+    }
+    else {
+        Write-Output '{"changed": false, "recompiled": false, "reason": "already_provisioned"}'
+    }
+    return
+}
+
 if ($commandName -eq "logs") {
     [Console]::Error.WriteLine("WARNING: harmless startup warning")
     Write-Output "live: ready after first successful control cycle"

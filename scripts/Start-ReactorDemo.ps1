@@ -14,6 +14,9 @@ $coreServices = @("plc", "hmi", "router")
 $coreContainers = @("plc", "HMI", "router")
 $demoContainer = "reactor-sim-demo"
 $reactorImage = "netsec-reactor-sim:local"
+$openPlcProvisionScript = Join-Path $PSScriptRoot "provision_openplc.py"
+$openPlcProgramSource = Join-Path $repositoryRoot "OpenPLC\pous\programs\main.st"
+$openPlcMbconfigSource = Join-Path $repositoryRoot "OpenPLC\mbconfig-grfics-reactor.cfg"
 $pages = @(
     "http://127.0.0.1:6081/views.shtm#/",
     "http://localhost:8082/"
@@ -252,6 +255,35 @@ function Wait-ForReactorBridge {
     throw "The reactor bridge did not report ready within $TimeoutSeconds seconds. Run 'docker logs $demoContainer' for details."
 }
 
+function Sync-OpenPlcProgram {
+    foreach ($requiredPath in @($openPlcProvisionScript, $openPlcProgramSource, $openPlcMbconfigSource)) {
+        if (-not (Test-Path -LiteralPath $requiredPath)) {
+            throw "Required OpenPLC file is missing: $requiredPath"
+        }
+    }
+
+    Write-Host "Verifying OpenPLC reactor program and Modbus settings..."
+    Invoke-Docker -Arguments @("cp", $openPlcProvisionScript, "plc:/tmp/provision_openplc.py")
+    Invoke-Docker -Arguments @("cp", $openPlcProgramSource, "plc:/tmp/reactor_main.st")
+    Invoke-Docker -Arguments @("cp", $openPlcMbconfigSource, "plc:/tmp/reactor_mbconfig.cfg")
+
+    $rawOutput = & docker exec plc /workdir/.venv/bin/python3 /tmp/provision_openplc.py --program /tmp/reactor_main.st --mbconfig /tmp/reactor_mbconfig.cfg
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to provision OpenPLC with the reactor program."
+    }
+
+    $jsonLine = ($rawOutput | Where-Object { $_.Trim() } | Select-Object -Last 1)
+    if (-not $jsonLine) {
+        throw "OpenPLC provisioning returned no status output."
+    }
+    $result = $jsonLine.Trim() | ConvertFrom-Json
+    if ($result.changed) {
+        Write-Host "Restarting OpenPLC to activate the reactor program..."
+        Invoke-Docker -Arguments @("restart", "plc")
+        Wait-ForHealthyContainers -ContainerNames @("plc")
+    }
+}
+
 try {
     Set-Location -LiteralPath $repositoryRoot
 
@@ -262,6 +294,7 @@ try {
         Write-Host ("IF MISSING: " + (Format-DockerCommand -Arguments $composeBuildArguments))
         Write-Host (Format-DockerCommand -Arguments $composeUpArguments)
         Write-Host ("WAIT healthy: " + ($coreContainers -join " "))
+        Write-Host "PROVISION OpenPLC with OpenPLC/pous/programs/main.st and OpenPLC/mbconfig-grfics-reactor.cfg"
         Write-Host (Format-DockerCommand -Arguments $reactorArguments)
         foreach ($page in $pages) {
             Write-Host "OPEN $page"
@@ -281,6 +314,7 @@ try {
     Write-Host "Starting the PLC, Scada-LTS HMI, and router..."
     Invoke-Docker -Arguments $composeUpArguments
     Wait-ForHealthyContainers -ContainerNames $coreContainers
+    Sync-OpenPlcProgram
 
     if (Test-ContainerRunning -ContainerName $demoContainer) {
         Write-Host "The reactor bridge is already running; reusing it."

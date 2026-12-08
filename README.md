@@ -45,7 +45,9 @@ After installing Docker Desktop, the normal startup procedure is:
 
 1. Double-click **Start Reactor Demo.cmd** in the repository folder.
 2. Leave the command window open while it starts Docker Desktop (if needed),
-   OpenPLC, Scada-LTS HMI, the router, and the reactor bridge.
+   OpenPLC, Scada-LTS HMI, the router, provisions OpenPLC with
+   `OpenPLC/pous/programs/main.st` and `OpenPLC/mbconfig-grfics-reactor.cfg`
+   when needed, and starts the reactor bridge.
 3. Wait for the `Reactor demo is ready` message. The launcher then opens:
 
 | Page | Address | Sign-in |
@@ -195,6 +197,7 @@ offsets and scaling. The Run point remains coil 40.
 | python/hmi.py | Sensor voting and coolant-loop operator panel |
 | OpenPLC/pous/programs/main.st | Sensor voting, pump control, alarms, and GRFICS display outputs |
 | OpenPLC/mbconfig-grfics-reactor.cfg | GRFICS PLC master-disable configuration |
+| scripts/provision_openplc.py | Idempotent OpenPLC program and Modbus provisioning |
 | docker-compose.grfics.yml | Reactor-simulator overlay for the GRFICS network |
 | python/Dockerfile | Local reactor image with pinned Python dependencies |
 | Start Reactor Demo.cmd | One-click Windows startup |
